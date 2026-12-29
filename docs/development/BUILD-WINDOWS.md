@@ -1,6 +1,6 @@
 # Slime Diagnostics 21.1.7 · Windows x64 构建
 
-本社区修改版基于 [SlimeVR Server v21.1.0](https://github.com/SlimeVR/SlimeVR-Server/tree/c11dc54ed1a745ffc4b15db7f820d8d0c1993990)。使用仓库内的 SolarXR 源码和生成文件。取得完整源码目录即可，无需 Git 历史、初始化子模块或复制已有安装目录。
+Slime Diagnostics 是基于 [SlimeVR Server 21.1.0](https://github.com/SlimeVR/SlimeVR-Server/tree/c11dc54ed1a745ffc4b15db7f820d8d0c1993990) 的非官方修改版。构建时使用仓库内的 SolarXR 源码和生成文件。取得完整源码目录即可，无需 Git 历史、初始化子模块或复制已有安装目录。
 
 ## 首次构建
 
@@ -83,7 +83,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Windows lifecycle smoke test failed' }
 
 快速重开测试会在替代窗口加载前及退出后分别解析桌面设置、内层配置、缓存和窗口状态，并核对测试配置的 UUID 与托盘偏好。它核对第二次启动的进程退出码，并等待原进程、第二次启动和替代进程对应的三个 PID 全部退出。失败时仅报告，不终止进程。若要重复三遍，请使用 `-Scenario reopen,reopen,reopen`。
 
-这些模拟验证不覆盖完整安装、升级回滚或卸载流程。对外发布前仍需在干净的 Windows 环境验证安装包。
+发布绿色版前，请在干净的 Windows 环境中解压 ZIP，验证首次启动、从托盘退出和[迁移旧版设置](../guide/使用手册.md#更新与保留设置)。在已配置 SteamVR 的测试环境中，另行验证随包驱动的注册和取消注册。只有构建传统安装包时，才需额外验证安装、升级回滚和卸载流程。
 
 ## 通信协议
 
@@ -111,6 +111,6 @@ Windows 绿色版启动服务端时会自动注入 `SLIME_SERVER_DISABLE_INSTALL
 
 教程配套版采用配置文件 [electron-builder.diagnostics.yml](../../gui/electron-builder.diagnostics.yml)。通用的 electron-builder.yml 属于上游构建流程。制作本项目的 Windows 桌面目录或本地安装包时，请使用本页的 Python 命令。此版本不提供自动发布工作流。
 
-桌面构建会检查项目、SolarXR、ktmath、OpenVR 与 FlatBuffers 的许可文件，核对 JAR、辅助程序和 DLL 的内容摘要，并用随包 Java 17 进行主类加载检查。这些检查无法替代桌面交互、硬件收发和安装卸载测试。发布前请同时核对[上游来源与修改说明](../UPSTREAM.md)。
+桌面构建会检查项目、SolarXR、ktmath、OpenVR 与 FlatBuffers 的许可文件，核对 JAR、辅助程序和 DLL 的内容摘要，并用随包 Java 17 进行主类加载检查。这些检查无法替代桌面交互、硬件收发和绿色版实测。发布前请同时核对[上游来源与修改说明](../UPSTREAM.md)。
 
-桌面构建还会逐份比对[字体与第三方素材说明及许可](../../gui/public/licenses/assets/README.md)和 `resources/licenses/assets/` 中的文件。若文件缺失或内容不符，构建会在生成安装包前停止。增添素材时，请同步更新清单和 `tools/build_windows.py` 中的 `verify_asset_notices`。
+桌面构建还会逐份比对[字体与第三方素材说明及许可](../../gui/public/licenses/assets/README.md)和 `resources/licenses/assets/` 中的文件。若文件缺失或内容不符，构建会在打包前停止。增添素材时，请同步更新清单和 `tools/build_windows.py` 中的 `verify_asset_notices`。
