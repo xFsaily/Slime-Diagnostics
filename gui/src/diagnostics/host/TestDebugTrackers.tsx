@@ -64,7 +64,7 @@ export function TestDebugTrackers({
       hideUnassignedIcon: true,
       badge: isUsbConnected(device) && (
         <span className="shrink-0 whitespace-nowrap rounded bg-emerald-500/15 px-1.5 py-0.5 text-xs font-semibold text-emerald-300">
-          {l10n.getString('beginner_usb-tracker-usb-connected')}
+          {l10n.getString('diagnostics_usb-tracker-usb-connected')}
         </span>
       ),
     };
@@ -72,7 +72,7 @@ export function TestDebugTrackers({
 
   return (
     <section className="flex min-w-0 flex-col gap-2">
-      <Typography variant="section-title" id="beginner_usb-live-trackers" />
+      <Typography variant="section-title" id="diagnostics_usb-live-trackers" />
       <TrackersTable
         flatTrackers={trackers}
         clickedTracker={openTrackerSettings}

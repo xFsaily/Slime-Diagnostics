@@ -40,12 +40,12 @@ const directions = [
   {
     result: 'aToB',
     emptyStreak: 'aToBEmptyStreak',
-    label: 'beginner_rf-evaluation-tx',
+    label: 'diagnostics_rf-evaluation-tx',
   },
   {
     result: 'bToA',
     emptyStreak: 'bToAEmptyStreak',
-    label: 'beginner_rf-evaluation-rx',
+    label: 'diagnostics_rf-evaluation-rx',
   },
 ] as const;
 
@@ -92,7 +92,7 @@ export function GuidedRfTest({
     moving || measuring || stage === SmolRfTestStage.GUIDE_STEP_COMPLETE;
   const position = results.length + (results.at(-1)?.step === step ? 0 : 1);
   const gap = l10n.getString(pose.gap);
-  const title = l10n.getString('beginner_rf-guide-step', {
+  const title = l10n.getString('diagnostics_rf-guide-step', {
     step: position,
     count,
     orientation: l10n.getString(pose.orientation),
@@ -124,7 +124,7 @@ export function GuidedRfTest({
             <Typography bold>{title}</Typography>
             <Typography
               color="secondary"
-              id="beginner_rf-guide-signal-good"
+              id="diagnostics_rf-guide-signal-good"
               vars={{ dbm: getRfSignalGoodThreshold(step) }}
             />
             {(moving || measuring) && (
@@ -133,8 +133,8 @@ export function GuidedRfTest({
                   <Typography
                     id={
                       moving
-                        ? 'beginner_rf-guide-prepare'
-                        : 'beginner_rf-guide-measure'
+                        ? 'diagnostics_rf-guide-prepare'
+                        : 'diagnostics_rf-guide-measure'
                     }
                     bold
                   />
@@ -149,8 +149,8 @@ export function GuidedRfTest({
                 color="secondary"
                 id={
                   pose.standardGap
-                    ? 'beginner_rf-guide-standard-help'
-                    : 'beginner_rf-guide-near-help'
+                    ? 'diagnostics_rf-guide-standard-help'
+                    : 'diagnostics_rf-guide-near-help'
                 }
               />
             )}
@@ -182,7 +182,7 @@ export function GuidedRfTest({
       ) : active && results.length > 0 ? (
         <details>
           <summary className="cursor-pointer text-sm font-medium text-background-20">
-            {l10n.getString('beginner_rf-guide-complete', {
+            {l10n.getString('diagnostics_rf-guide-complete', {
               count: results.length,
             })}
           </summary>
@@ -212,7 +212,7 @@ function GuideCountdown({ deadline }: { deadline: number }) {
   const seconds = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
   return (
     <div className="text-3xl font-semibold tabular-nums" aria-live="off">
-      {l10n.getString('beginner_rf-guide-countdown', { seconds })}
+      {l10n.getString('diagnostics_rf-guide-countdown', { seconds })}
     </div>
   );
 }
@@ -223,7 +223,7 @@ export function GradeBadge({ grade }: { grade: RfGrade }) {
     <span
       className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold ${gradeColors[grade]}`}
     >
-      {l10n.getString(`beginner_rf-grade-${grade}`)}
+      {l10n.getString(`diagnostics_rf-grade-${grade}`)}
     </span>
   );
 }
@@ -244,7 +244,7 @@ export function RfOverallBadge({
     <span
       className={`text-sm font-semibold ${signal === 'slight' ? 'text-sky-300' : 'text-amber-200'}`}
     >
-      {l10n.getString('beginner_rf-summary-' + signal)}
+      {l10n.getString('diagnostics_rf-summary-' + signal)}
     </span>
   );
 }
@@ -279,8 +279,8 @@ function LiveSignal({
           <span className="text-sm text-background-30">
             {l10n.getString(
               sample
-                ? 'beginner_rf-live-no-signal'
-                : 'beginner_rf-evaluation-awaiting'
+                ? 'diagnostics_rf-live-no-signal'
+                : 'diagnostics_rf-evaluation-awaiting'
             )}
           </span>
         )}
@@ -294,8 +294,8 @@ function LiveSignal({
         <span className="text-xs text-background-30">
           {l10n.getString(
             showOutage
-              ? 'beginner_rf-evaluation-empty-streak'
-              : 'beginner_rf-evaluation-current-packets',
+              ? 'diagnostics_rf-evaluation-empty-streak'
+              : 'diagnostics_rf-evaluation-current-packets',
             {
               received: sample.received,
               sent: sample.sent,
@@ -444,21 +444,21 @@ export function GuidedRfReport({
     <>
       <section
         className="flex flex-col gap-1 rounded-lg bg-background-70 p-3"
-        aria-label={l10n.getString('beginner_rf-evaluation-overall')}
+        aria-label={l10n.getString('diagnostics_rf-evaluation-overall')}
       >
         <div className="flex flex-wrap items-center gap-2">
           <Typography
             bold
             id={
               simple
-                ? 'beginner_rf-pair-result'
-                : 'beginner_rf-evaluation-overall'
+                ? 'diagnostics_rf-pair-result'
+                : 'diagnostics_rf-evaluation-overall'
             }
           />
           {overall && <RfOverallBadge grade={overall} signal={signal} />}
           {simple && overall && (
             <span className="ml-auto text-sm text-background-20 tabular-nums">
-              {l10n.getString('beginner_rf-pair-packets', {
+              {l10n.getString('diagnostics_rf-pair-packets', {
                 received: packets.reduce((sum, d) => sum + d.received, 0),
                 sent: packets.reduce((sum, d) => sum + d.sent, 0),
               })}
@@ -468,10 +468,10 @@ export function GuidedRfReport({
         <Typography
           id={
             signalNote
-              ? 'beginner_rf-summary-help-' + signal
+              ? 'diagnostics_rf-summary-help-' + signal
               : overall
-                ? `beginner_rf-evaluation-overall-${overall}`
-                : 'beginner_rf-evaluation-incomplete'
+                ? `diagnostics_rf-evaluation-overall-${overall}`
+                : 'diagnostics_rf-evaluation-incomplete'
           }
         />
         {overall && worst.loss > 0 && (
@@ -479,8 +479,8 @@ export function GuidedRfReport({
             color="secondary"
             id={
               worst.emptyRounds >= consecutiveEmptyRoundsLimit
-                ? 'beginner_rf-evaluation-overall-outage'
-                : 'beginner_rf-evaluation-overall-loss'
+                ? 'diagnostics_rf-evaluation-overall-outage'
+                : 'diagnostics_rf-evaluation-overall-loss'
             }
             vars={{
               step: worst.position,
@@ -499,8 +499,8 @@ export function GuidedRfReport({
                   color="secondary"
                   id={
                     index === 0
-                      ? 'beginner_rf-evaluation-overall-weak'
-                      : 'beginner_rf-evaluation-overall-slight'
+                      ? 'diagnostics_rf-evaluation-overall-weak'
+                      : 'diagnostics_rf-evaluation-overall-slight'
                   }
                   vars={{
                     steps: new Intl.ListFormat(undefined, {
@@ -517,7 +517,7 @@ export function GuidedRfReport({
         <div className="flex flex-col gap-2">
           <GuidedResults results={results} simple />
           <span className="text-sm text-background-20">
-            {l10n.getString('beginner_rf-pair-help')}
+            {l10n.getString('diagnostics_rf-pair-help')}
           </span>
         </div>
       )}
@@ -531,9 +531,9 @@ export function GuidedRfReport({
       {results.length > 0 && (
         <section
           className="flex flex-col gap-2"
-          aria-label={l10n.getString('beginner_rf-evaluation-summary')}
+          aria-label={l10n.getString('diagnostics_rf-evaluation-summary')}
         >
-          <Typography bold id="beginner_rf-evaluation-summary" />
+          <Typography bold id="diagnostics_rf-evaluation-summary" />
           <div className="grid grid-cols-2 gap-2">
             {evaluations.map(({ result, label, missing, worst }) => (
               <div
@@ -561,10 +561,10 @@ export function GuidedRfReport({
                 </div>
                 <span className="text-xs text-background-30">
                   {!overall || missing
-                    ? l10n.getString('beginner_rf-evaluation-incomplete')
+                    ? l10n.getString('diagnostics_rf-evaluation-incomplete')
                     : worst.loss === 0
-                      ? l10n.getString('beginner_rf-evaluation-all-received')
-                      : l10n.getString('beginner_rf-evaluation-worst', {
+                      ? l10n.getString('diagnostics_rf-evaluation-all-received')
+                      : l10n.getString('diagnostics_rf-evaluation-worst', {
                           step: worst.position,
                           loss: formatNumber.format(worst.loss),
                         })}
@@ -612,7 +612,7 @@ function GuidedResults({
             </span>
             {loss !== undefined && (
               <span>
-                {l10n.getString('beginner_rf-guide-loss', {
+                {l10n.getString('diagnostics_rf-guide-loss', {
                   loss: formatNumber.format(loss),
                 })}
               </span>
@@ -620,7 +620,7 @@ function GuidedResults({
             {deliveryGrade && <GradeBadge grade={deliveryGrade} />}
             {outage && (
               <span>
-                {l10n.getString('beginner_rf-evaluation-empty-streak', {
+                {l10n.getString('diagnostics_rf-evaluation-empty-streak', {
                   count: emptyStreak,
                 })}
               </span>
@@ -637,7 +637,7 @@ function GuidedResults({
         </div>
         <div className="text-xs text-background-30">
           {sent > 0
-            ? l10n.getString('beginner_rf-guide-loss', {
+            ? l10n.getString('diagnostics_rf-guide-loss', {
                 loss: formatNumber.format(((sent - received) / sent) * 100),
               })
             : '—'}
@@ -656,7 +656,7 @@ function GuidedResults({
         <thead className="text-background-30">
           <tr>
             <th scope="col" className="p-2 text-left">
-              {l10n.getString('beginner_rf-guide-placement')}
+              {l10n.getString('diagnostics_rf-guide-placement')}
             </th>
             <th scope="col" className="p-2 text-right">
               {simple ? 'A → B' : l10n.getString(directions[0].label)}
@@ -686,7 +686,9 @@ function GuidedResults({
                     </span>
                     {simple && good !== undefined && (
                       <span className="block text-xs text-background-20">
-                        {l10n.getString('beginner_rf-pair-good', { dbm: good })}
+                        {l10n.getString('diagnostics_rf-pair-good', {
+                          dbm: good,
+                        })}
                       </span>
                     )}
                   </th>

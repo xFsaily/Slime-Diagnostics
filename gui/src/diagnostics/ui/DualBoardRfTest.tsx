@@ -53,32 +53,32 @@ export type RfTestBoard = {
 };
 
 const stageLabel = {
-  [SmolRfTestStage.CHECKING]: 'beginner_rf-checking',
-  [SmolRfTestStage.A_TO_B]: 'beginner_rf-running-a-to-b',
-  [SmolRfTestStage.B_TO_A]: 'beginner_rf-running-b-to-a',
-  [SmolRfTestStage.COMPLETE]: 'beginner_rf-complete',
-  [SmolRfTestStage.STOPPED]: 'beginner_rf-stopped',
-  [SmolRfTestStage.FAILED]: 'beginner_rf-failed',
-  [SmolRfTestStage.LIVE]: 'beginner_rf-live-running',
-  [SmolRfTestStage.GUIDE_PREPARE]: 'beginner_rf-guide-prepare',
-  [SmolRfTestStage.GUIDE_MEASURE]: 'beginner_rf-guide-measure',
-  [SmolRfTestStage.GUIDE_STEP_COMPLETE]: 'beginner_rf-guide-measure',
+  [SmolRfTestStage.CHECKING]: 'diagnostics_rf-checking',
+  [SmolRfTestStage.A_TO_B]: 'diagnostics_rf-running-a-to-b',
+  [SmolRfTestStage.B_TO_A]: 'diagnostics_rf-running-b-to-a',
+  [SmolRfTestStage.COMPLETE]: 'diagnostics_rf-complete',
+  [SmolRfTestStage.STOPPED]: 'diagnostics_rf-stopped',
+  [SmolRfTestStage.FAILED]: 'diagnostics_rf-failed',
+  [SmolRfTestStage.LIVE]: 'diagnostics_rf-live-running',
+  [SmolRfTestStage.GUIDE_PREPARE]: 'diagnostics_rf-guide-prepare',
+  [SmolRfTestStage.GUIDE_MEASURE]: 'diagnostics_rf-guide-measure',
+  [SmolRfTestStage.GUIDE_STEP_COMPLETE]: 'diagnostics_rf-guide-measure',
 } as const;
 
 const errorLabel: Partial<Record<SmolRfTestError, string>> = {
-  [SmolRfTestError.INVALID_SELECTION]: 'beginner_rf-select-two',
-  [SmolRfTestError.BUSY]: 'beginner_rf-busy',
-  [SmolRfTestError.DEVICE_MISSING]: 'beginner_rf-device-missing',
-  [SmolRfTestError.PORT_BUSY]: 'beginner_rf-port-busy',
-  [SmolRfTestError.FIRMWARE]: 'beginner_rf-firmware-error',
-  [SmolRfTestError.RADIO_SETTINGS]: 'beginner_rf-radio-settings',
-  [SmolRfTestError.TIMEOUT]: 'beginner_rf-timeout',
-  [SmolRfTestError.DISCONNECTED]: 'beginner_rf-disconnected',
-  [SmolRfTestError.LIVE_FIRMWARE]: 'beginner_rf-live-firmware',
-  [SmolRfTestError.RADIO_INIT]: 'beginner_rf-radio-init',
-  [SmolRfTestError.SELFTEST]: 'beginner_rf-selftest-failed',
-  [SmolRfTestError.RX_OVERFLOW]: 'beginner_rf-rx-overflow',
-  [SmolRfTestError.ACK_MISMATCH]: 'beginner_rf-ack-mismatch',
+  [SmolRfTestError.INVALID_SELECTION]: 'diagnostics_rf-select-two',
+  [SmolRfTestError.BUSY]: 'diagnostics_rf-busy',
+  [SmolRfTestError.DEVICE_MISSING]: 'diagnostics_rf-device-missing',
+  [SmolRfTestError.PORT_BUSY]: 'diagnostics_rf-port-busy',
+  [SmolRfTestError.FIRMWARE]: 'diagnostics_rf-firmware-error',
+  [SmolRfTestError.RADIO_SETTINGS]: 'diagnostics_rf-radio-settings',
+  [SmolRfTestError.TIMEOUT]: 'diagnostics_rf-timeout',
+  [SmolRfTestError.DISCONNECTED]: 'diagnostics_rf-disconnected',
+  [SmolRfTestError.LIVE_FIRMWARE]: 'diagnostics_rf-live-firmware',
+  [SmolRfTestError.RADIO_INIT]: 'diagnostics_rf-radio-init',
+  [SmolRfTestError.SELFTEST]: 'diagnostics_rf-selftest-failed',
+  [SmolRfTestError.RX_OVERFLOW]: 'diagnostics_rf-rx-overflow',
+  [SmolRfTestError.ACK_MISMATCH]: 'diagnostics_rf-ack-mismatch',
 };
 
 const boardKey = ({ port, serial }: RfTestBoard) => `${port}|${serial ?? ''}`;
@@ -446,7 +446,7 @@ export function DualBoardRfTest({
   );
   const firmwareWarning =
     wrongFirmware.length > 0
-      ? l10n.getString('beginner_rf-firmware-required', {
+      ? l10n.getString('diagnostics_rf-firmware-required', {
           ports: wrongFirmware.join(' / '),
         })
       : undefined;
@@ -526,13 +526,13 @@ export function DualBoardRfTest({
   }
 
   const status = stopping
-    ? 'beginner_rf-stopping'
+    ? 'diagnostics_rf-stopping'
     : stage === undefined
       ? undefined
       : guideRunning
         ? undefined
         : guideCount > 0 && stage === SmolRfTestStage.COMPLETE
-          ? 'beginner_rf-guide-complete'
+          ? 'diagnostics_rf-guide-complete'
           : stageLabel[stage];
   const error = response ? errorLabel[response.error] : undefined;
   useLayoutEffect(() => {
@@ -566,7 +566,7 @@ export function DualBoardRfTest({
     consoleState,
     showHistory,
   };
-  const swapLabel = l10n.getString('beginner_rf-swap');
+  const swapLabel = l10n.getString('diagnostics_rf-swap');
   function boardSelector(role: 'a' | 'b') {
     const selected = role === 'a' ? boardA : boardB;
     const other = role === 'a' ? boardB : boardA;
@@ -583,7 +583,7 @@ export function DualBoardRfTest({
       selected && (!manualResult || candidates.includes(selected));
     const qualityId = `${modeGroup}-quality-${role}`;
     const label = l10n.getString(
-      role === 'a' ? 'beginner_rf-board-a' : 'beginner_rf-board-b'
+      role === 'a' ? 'diagnostics_rf-board-a' : 'diagnostics_rf-board-b'
     );
     return (
       <label className="flex min-w-0 flex-col gap-1.5">
@@ -600,8 +600,8 @@ export function DualBoardRfTest({
             >
               {l10n.getString(
                 replaced
-                  ? 'beginner_rf-ports-changed'
-                  : 'beginner_rf-ports-' + status
+                  ? 'diagnostics_rf-ports-changed'
+                  : 'diagnostics_rf-ports-' + status
               )}
               {activity === 'open' &&
                 ' · ' +
@@ -617,17 +617,17 @@ export function DualBoardRfTest({
               className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-background-20"
             >
               {selected.testFirmware === false ? (
-                l10n.getString('beginner_rf-ports-firmware')
+                l10n.getString('diagnostics_rf-ports-firmware')
               ) : !candidates.includes(selected) ? (
-                l10n.getString('beginner_rf-quality-unmatched')
+                l10n.getString('diagnostics_rf-quality-unmatched')
               ) : history.loading ? (
-                l10n.getString('beginner_rf-history-loading')
+                l10n.getString('diagnostics_rf-history-loading')
               ) : history.unavailable ? (
-                l10n.getString('beginner_rf-history-load-error')
+                l10n.getString('diagnostics_rf-history-load-error')
               ) : summary ? (
                 <RfBoardQuality board={summary} showCount />
               ) : (
-                l10n.getString('beginner_rf-quality-empty')
+                l10n.getString('diagnostics_rf-quality-empty')
               )}
             </span>
           )}
@@ -645,7 +645,7 @@ export function DualBoardRfTest({
           }}
         >
           <option value="" disabled>
-            {l10n.getString('beginner_rf-select-board')}
+            {l10n.getString('diagnostics_rf-select-board')}
           </option>
           {boards.map((board) => (
             <option
@@ -681,21 +681,21 @@ export function DualBoardRfTest({
   const dialogContent = (
     <section className="flex min-w-0 flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <Typography variant="section-title" id="beginner_rf-title" />
+        <Typography variant="section-title" id="diagnostics_rf-title" />
         <div className="flex items-center gap-2">
           {running && (
             <Button
               variant="primary"
               disabled={stopping}
               onClick={stop}
-              id="beginner_rf-stop"
+              id="diagnostics_rf-stop"
             />
           )}
           {completed && (
             <Button
               variant="secondary"
               onClick={() => chooseMode(choice)}
-              id="beginner_rf-back"
+              id="diagnostics_rf-back"
             />
           )}
           <Button
@@ -707,7 +707,7 @@ export function DualBoardRfTest({
       </header>
       {!running && conflicts.length > 0 && (
         <p role="status" className="text-sm text-amber-200">
-          {l10n.getString('beginner_rf-ports-conflict', {
+          {l10n.getString('diagnostics_rf-ports-conflict', {
             ports: conflicts.join(' / '),
           })}
         </p>
@@ -715,14 +715,16 @@ export function DualBoardRfTest({
       {manualResult && (
         <section
           className="flex flex-col gap-2 rounded-lg bg-background-70 p-3"
-          aria-label={l10n.getString('beginner_rf-ports-current')}
+          aria-label={l10n.getString('diagnostics_rf-ports-current')}
         >
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Typography bold id="beginner_rf-ports-current" />
+            <Typography bold id="diagnostics_rf-ports-current" />
             <span className="text-sm text-background-20" role="status">
               {firmwareWarning ??
                 l10n.getString(
-                  ready ? 'beginner_rf-manual-ready' : 'beginner_rf-manual-wait'
+                  ready
+                    ? 'diagnostics_rf-manual-ready'
+                    : 'diagnostics_rf-manual-wait'
                 )}
             </span>
           </div>
@@ -733,7 +735,7 @@ export function DualBoardRfTest({
               variant="primary"
               disabled={!ready}
               onClick={start}
-              id="beginner_rf-continue"
+              id="diagnostics_rf-continue"
             />
           </div>
           {pairNotice}
@@ -741,10 +743,10 @@ export function DualBoardRfTest({
       )}
       {showingRun ? (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-background-20">
-          {manualResult && <Typography bold id="beginner_rf-last-run" />}
+          {manualResult && <Typography bold id="diagnostics_rf-last-run" />}
           <span className="font-semibold text-background-10">
             {l10n.getString(
-              'beginner_rf-mode-' +
+              'diagnostics_rf-mode-' +
                 (smart && display.mode === 'screening' ? 'smart' : display.mode)
             )}
           </span>
@@ -795,7 +797,7 @@ export function DualBoardRfTest({
           {pairNotice}
           <fieldset className="min-w-0">
             <legend className="mb-2 text-standard-bold">
-              {l10n.getString('beginner_rf-modes')}
+              {l10n.getString('diagnostics_rf-modes')}
             </legend>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
               {modes.map((option) => (
@@ -809,10 +811,10 @@ export function DualBoardRfTest({
                     onChange={() => chooseMode(option)}
                   />
                   <span className="flex w-full flex-wrap items-center justify-center gap-1.5 rounded-lg border border-transparent bg-background-70 px-2 py-3 text-center text-sm font-semibold hover:bg-background-50 peer-checked:border-accent-background-20 peer-checked:bg-accent-background-30 peer-focus-visible:ring-2 peer-focus-visible:ring-background-10">
-                    {l10n.getString('beginner_rf-mode-' + option)}
+                    {l10n.getString('diagnostics_rf-mode-' + option)}
                     {option === 'screening' && (
                       <span className="rounded bg-white/15 px-1.5 py-0.5 text-xs">
-                        {l10n.getString('beginner_rf-recommended')}
+                        {l10n.getString('diagnostics_rf-recommended')}
                       </span>
                     )}
                   </span>
@@ -820,7 +822,7 @@ export function DualBoardRfTest({
               ))}
             </div>
             <p className="mt-2 text-sm text-background-20" aria-live="polite">
-              {l10n.getString('beginner_rf-hint-' + choice)}
+              {l10n.getString('diagnostics_rf-hint-' + choice)}
             </p>
           </fieldset>
           {useGuide && <SmartRfGuide {...guide} />}
@@ -831,7 +833,11 @@ export function DualBoardRfTest({
                 className="min-w-48"
                 disabled={!ready || readingSelectedBoard}
                 onClick={start}
-                id={useGuide ? 'beginner_rf-smart-start' : 'beginner_rf-begin'}
+                id={
+                  useGuide
+                    ? 'diagnostics_rf-smart-start'
+                    : 'diagnostics_rf-begin'
+                }
               />
             )}
             {firmwareWarning ? (
@@ -841,12 +847,15 @@ export function DualBoardRfTest({
             ) : (
               !ready &&
               (!useGuide ? (
-                <Typography color="secondary" id="beginner_rf-select-two" />
+                <Typography color="secondary" id="diagnostics_rf-select-two" />
               ) : (
                 canRecommend &&
                 !history.loading &&
                 !history.unavailable && (
-                  <Typography color="secondary" id="beginner_rf-smart-wait" />
+                  <Typography
+                    color="secondary"
+                    id="diagnostics_rf-smart-wait"
+                  />
                 )
               ))
             )}
@@ -863,13 +872,13 @@ export function DualBoardRfTest({
               >
                 {l10n.getString(
                   useGuide
-                    ? 'beginner_rf-smart-manual'
-                    : 'beginner_rf-smart-suggest'
+                    ? 'diagnostics_rf-smart-manual'
+                    : 'diagnostics_rf-smart-suggest'
                 )}
               </button>
             )}
             {ready && readingSelectedBoard && (
-              <Typography color="secondary" id="beginner_usb-auto-reading" />
+              <Typography color="secondary" id="diagnostics_usb-auto-reading" />
             )}
           </div>
         </>
@@ -976,10 +985,10 @@ export function DualBoardRfTest({
       {!showingRun && guidedMode && !useGuide && (
         <details className="rounded-lg bg-background-70 px-3 py-2.5">
           <summary className="cursor-pointer text-standard-bold">
-            {l10n.getString('beginner_rf-advanced')}
+            {l10n.getString('diagnostics_rf-advanced')}
             {referenceB && (
               <span className="ml-3 text-sm font-medium text-sky-300">
-                {l10n.getString('beginner_rf-diagnosis-reference-b')}
+                {l10n.getString('diagnostics_rf-diagnosis-reference-b')}
               </span>
             )}
           </summary>
@@ -995,10 +1004,10 @@ export function DualBoardRfTest({
                 )
               }
             />
-            {l10n.getString('beginner_rf-reference-b')}
+            {l10n.getString('diagnostics_rf-reference-b')}
           </label>
           <p className="mt-1 text-sm text-background-20">
-            {l10n.getString('beginner_rf-evaluation-reference')}
+            {l10n.getString('diagnostics_rf-evaluation-reference')}
           </p>
         </details>
       )}
@@ -1041,7 +1050,7 @@ export function DualBoardRfTest({
           setOpen(true);
           onOpenChange(true);
         }}
-        id="beginner_rf-title"
+        id="diagnostics_rf-title"
       />
       <BaseModal
         isOpen={isOpen}
@@ -1049,7 +1058,7 @@ export function DualBoardRfTest({
         contentRef={(element) => {
           modal.current = element;
         }}
-        contentLabel={l10n.getString('beginner_rf-title')}
+        contentLabel={l10n.getString('diagnostics_rf-title')}
         appendClasses={`max-h-[90dvh] w-[calc(100%-1rem)] max-w-5xl overflow-y-auto ${running && guideCount ? 'min-h-[min(27rem,90dvh)]' : ''}`}
       >
         {dialogContent}
@@ -1094,7 +1103,7 @@ function RfResults({
                 scope="col"
                 className="whitespace-nowrap px-2 py-2 font-medium first:text-left"
               >
-                {l10n.getString(`beginner_rf-${column}`)}
+                {l10n.getString(`diagnostics_rf-${column}`)}
               </th>
             ))}
           </tr>

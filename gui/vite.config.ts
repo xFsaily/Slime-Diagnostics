@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 import path from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
 import jotaiReactRefresh from 'jotai/babel/plugin-react-refresh';
-import { beginnerUf2Flash } from './dev/beginner-uf2-api';
+import { diagnosticsUf2Flash } from './dev/diagnostics-uf2-api';
 import { testDebugApi } from './dev/test-debug-api';
-import { createBeginnerDeviceService, isComPort } from './dev/beginner-device-service';
+import { createDiagnosticsDeviceService, isComPort } from './dev/diagnostics-device-service';
 
 // Detect fluent file changes
 export function i18nHotReload(): PluginOption {
@@ -25,13 +25,13 @@ export function i18nHotReload(): PluginOption {
   };
 }
 
-function beginnerUsbCheck(): PluginOption {
-  const service = createBeginnerDeviceService(
+function diagnosticsUsbCheck(): PluginOption {
+  const service = createDiagnosticsDeviceService(
     fileURLToPath(new URL('./dev/', import.meta.url))
   );
   const worktree = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
   return {
-    name: 'beginner-usb-check',
+    name: 'diagnostics-usb-check',
     configureServer(server) {
       server.middlewares.use('/api/beginner/status', (req, res, next) => {
         if (req.method !== 'GET') return next();
@@ -76,8 +76,8 @@ export default defineConfig(({ command }) => ({
       babel: { plugins: command === 'serve' ? [jotaiReactRefresh] : [] },
     }),
     i18nHotReload(),
-    beginnerUsbCheck(),
-    beginnerUf2Flash(),
+    diagnosticsUsbCheck(),
+    diagnosticsUf2Flash(),
     testDebugApi(fileURLToPath(new URL('../.beginner-data/logs/', import.meta.url))),
     visualizer() as PluginOption,
   ],

@@ -1,6 +1,6 @@
 # Run under Windows PowerShell. Only the Identify branch runs, with simulated PnP devices.
 $ErrorActionPreference = 'Stop'
-$worker = Join-Path $PSScriptRoot '..\dev\beginner-uf2.ps1'
+$worker = Join-Path $PSScriptRoot '..\dev\diagnostics-uf2.ps1'
 $serial = '0123456789ABCDEF'
 $location = 'PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(4)'
 

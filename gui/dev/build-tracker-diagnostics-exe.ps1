@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 
 $project = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$staging = Join-Path $project 'build/beginner/windows-installer'
+$staging = Join-Path $project 'build/diagnostics/windows-installer'
 $final = Join-Path $staging 'final'
 $wix = Join-Path $staging 'wix'
 $temporary = Join-Path $staging 'wix-exe-temp'

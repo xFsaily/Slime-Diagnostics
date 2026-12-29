@@ -5,8 +5,8 @@ const orientations = ['parallel', 'end-to-end', 'perpendicular'] as const;
 export function poseLabels(step: number) {
   const standardGap = step > orientations.length;
   return {
-    orientation: `beginner_rf-guide-${orientations[(step - 1) % orientations.length]}`,
-    gap: standardGap ? 'beginner_rf-guide-standard-gap' : 'beginner_rf-guide-near',
+    orientation: `diagnostics_rf-guide-${orientations[(step - 1) % orientations.length]}`,
+    gap: standardGap ? 'diagnostics_rf-guide-standard-gap' : 'diagnostics_rf-guide-near',
     standardGap,
   };
 }

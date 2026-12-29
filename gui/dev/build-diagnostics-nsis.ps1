@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $project = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$staging = Join-Path $project 'build/beginner/windows-installer'
+$staging = Join-Path $project 'build/diagnostics/windows-installer'
 $resources = Join-Path $project 'gui/electron/resources'
 $fileCheck = (Resolve-Path -LiteralPath (Join-Path $project 'build/native/Release/DiagnosticsFileCheck.exe')).Path
 $output = Join-Path $staging 'nsis'
@@ -24,7 +24,7 @@ if (!$ApplicationDirectory) {
 }
 $ApplicationDirectory = (Resolve-Path -LiteralPath $ApplicationDirectory).Path.TrimEnd('\')
 if (!(Test-Path -LiteralPath (Join-Path $ApplicationDirectory 'Slime Diagnostics.exe') -PathType Leaf)) {
-    throw 'Package the Windows desktop app with electron-builder.beginner.yml before building the installer.'
+    throw 'Package the Windows desktop app with electron-builder.diagnostics.yml before building the installer.'
 }
 foreach ($component in @(
     'slimevr-openvr-driver-win64/driver.vrdrivermanifest',

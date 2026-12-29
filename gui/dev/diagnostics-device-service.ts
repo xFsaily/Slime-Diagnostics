@@ -46,7 +46,7 @@ function runPowerShell(
   });
 }
 
-export function createBeginnerDeviceService(scriptDirectory: string) {
+export function createDiagnosticsDeviceService(scriptDirectory: string) {
   let prepared: PreparedFlash | undefined;
   let running = false;
 
@@ -59,7 +59,7 @@ export function createBeginnerDeviceService(scriptDirectory: string) {
     input: object
   ): Promise<T> {
     const stdout = await runPowerShell(
-      join(scriptDirectory, 'beginner-uf2.ps1'),
+      join(scriptDirectory, 'diagnostics-uf2.ps1'),
       ['-Mode', mode],
       mode === 'Identify' ? 12000 : 45000,
       input
@@ -73,7 +73,7 @@ export function createBeginnerDeviceService(scriptDirectory: string) {
         throw new Error('USB inspection is only available on Windows');
       if (port !== undefined && !isComPort(port)) throw new Error('Invalid COM port');
       const stdout = await runPowerShell(
-        join(scriptDirectory, 'beginner-usb.ps1'),
+        join(scriptDirectory, 'diagnostics-usb.ps1'),
         port ? ['-Port', port] : [],
         16000
       );

@@ -2,11 +2,11 @@ import { constants, copyFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { DiagnosticDesktopAPI } from '@/diagnostics/desktop-api';
 import type { createDebugLog } from '../../dev/test-debug-log';
-import type { createBeginnerDeviceService } from '../../dev/beginner-device-service';
+import type { createDiagnosticsDeviceService } from '../../dev/diagnostics-device-service';
 import { saveDeepArchive } from '../../dev/deep-archive.mjs';
 
 export function desktopServices(
-  devices: ReturnType<typeof createBeginnerDeviceService>,
+  devices: ReturnType<typeof createDiagnosticsDeviceService>,
   logs: ReturnType<typeof createDebugLog>,
   maxImageBytes: number,
   downloads: () => string,

@@ -49,9 +49,11 @@ export function TestDebugBoundary({
           <Typography
             bold
             color="text-status-warning"
-            id={`beginner_usb-view-error-${area}`}
+            id={`diagnostics_usb-view-error-${area}`}
           />
-          {area === 'rf-run' && <Typography id="beginner_rf-view-recovery" />}
+          {area === 'rf-run' && (
+            <Typography id="diagnostics_rf-view-recovery" />
+          )}
           <div className="flex flex-wrap gap-2">
             <ExportDiagnostics />
             {area !== 'rf-run' && (

@@ -51,30 +51,30 @@ export function RfRunReview({
 }) {
   const { history } = guide;
   if (history.loading)
-    return <Typography color="secondary" id="beginner_rf-history-loading" />;
+    return <Typography color="secondary" id="diagnostics_rf-history-loading" />;
   if (!row || history.unavailable)
     return (
       <div className="flex flex-wrap items-center gap-2">
         <Typography
           color="text-status-warning"
-          id="beginner_rf-review-unsaved"
+          id="diagnostics_rf-review-unsaved"
         />
         <Button
           variant="secondary"
           disabled={!history.isConnected || history.busy}
           onClick={() => history.request()}
-          id="beginner_rf-history-refresh"
+          id="diagnostics_rf-history-refresh"
         />
       </div>
     );
   if (!row.review)
-    return <Typography color="secondary" id="beginner_rf-review-invalid" />;
+    return <Typography color="secondary" id="diagnostics_rf-review-invalid" />;
   if (!smart)
     return (
       <div className="flex min-w-0 flex-col gap-1">
         <RfReviewControls row={row} history={history} compact />
         {row.review === 'pending' && (
-          <Typography color="secondary" id="beginner_rf-review-short" />
+          <Typography color="secondary" id="diagnostics_rf-review-short" />
         )}
       </div>
     );
@@ -90,7 +90,7 @@ export function RfRunReview({
                 variant="primary"
                 disabled={!ready}
                 onClick={onContinue}
-                id="beginner_rf-continue"
+                id="diagnostics_rf-continue"
               />
               {!ready && (
                 <Typography
@@ -99,8 +99,8 @@ export function RfRunReview({
                     guide.boards.some(
                       (board) => board.port === guide.readingPort
                     )
-                      ? 'beginner_rf-ports-reading'
-                      : 'beginner_rf-continue-wait'
+                      ? 'diagnostics_rf-ports-reading'
+                      : 'diagnostics_rf-continue-wait'
                   }
                 />
               )}
@@ -113,7 +113,7 @@ export function RfRunReview({
           className="self-start"
           variant="secondary"
           onClick={onRetry}
-          id="beginner_rf-review-retry"
+          id="diagnostics_rf-review-retry"
         />
       )}
     </>
@@ -174,7 +174,7 @@ function NextBoard({
       <div className="flex items-center justify-between gap-2 text-sm font-semibold">
         <span>
           {l10n.getString(
-            index === 0 ? 'beginner_rf-board-a' : 'beginner_rf-board-b'
+            index === 0 ? 'diagnostics_rf-board-a' : 'diagnostics_rf-board-b'
           )}
         </span>
         <span
@@ -186,14 +186,14 @@ function NextBoard({
                 : 'text-emerald-300'
           }
         >
-          {l10n.getString('beginner_rf-ports-' + status)}
+          {l10n.getString('diagnostics_rf-ports-' + status)}
         </span>
       </div>
       {replace ? (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           {port && (
             <span className="text-background-20">
-              {l10n.getString('beginner_rf-unplug')} {portLabel}
+              {l10n.getString('diagnostics_rf-unplug')} {portLabel}
             </span>
           )}
           {port && (
@@ -206,16 +206,18 @@ function NextBoard({
             title={id}
           >
             {id
-              ? l10n.getString('beginner_rf-plug-target', {
+              ? l10n.getString('diagnostics_rf-plug-target', {
                   id:
                     label(id) === id
                       ? id
-                      : l10n.getString('beginner_rf-ports-suffix', {
+                      : l10n.getString('diagnostics_rf-ports-suffix', {
                           suffix: label(id),
                         }),
                 })
               : l10n.getString(
-                  adding ? 'beginner_rf-plug-new' : 'beginner_rf-plug-other'
+                  adding
+                    ? 'diagnostics_rf-plug-new'
+                    : 'diagnostics_rf-plug-other'
                 )}
           </strong>
         </div>
@@ -233,7 +235,7 @@ function NextBoard({
       ) : (
         target && (
           <span className="text-xs text-background-20">
-            {l10n.getString('beginner_rf-quality-empty')}
+            {l10n.getString('diagnostics_rf-quality-empty')}
           </span>
         )
       )}
@@ -266,8 +268,8 @@ export function SmartRfGuide({
       <div className="flex items-center gap-3 text-sm" role="status">
         {l10n.getString(
           history.loading
-            ? 'beginner_rf-diagnosis-loading'
-            : 'beginner_rf-history-load-error'
+            ? 'diagnostics_rf-diagnosis-loading'
+            : 'diagnostics_rf-history-load-error'
         )}
         {history.unavailable && (
           <button
@@ -276,7 +278,7 @@ export function SmartRfGuide({
             disabled={!history.isConnected}
             onClick={() => history.request()}
           >
-            {l10n.getString('beginner_rf-history-refresh')}
+            {l10n.getString('diagnostics_rf-history-refresh')}
           </button>
         )}
       </div>
@@ -307,7 +309,7 @@ export function SmartRfGuide({
 
   function purpose() {
     const text = (reason: string) =>
-      l10n.getString('beginner_rf-smart-' + reason, {
+      l10n.getString('diagnostics_rf-smart-' + reason, {
         other: label(next.verifyLoss ?? next.other ?? ''),
       });
     if (next.reason === 'done') {
@@ -328,7 +330,7 @@ export function SmartRfGuide({
         );
         if (affected.length !== 1) continue;
         const [board] = affected;
-        return l10n.getString('beginner_rf-purpose-' + issue, {
+        return l10n.getString('diagnostics_rf-purpose-' + issue, {
           id: label(board.id),
           count: board.quality.count ?? 1,
           partner: label((board.id === next.a ? next.b : next.a) ?? ''),
@@ -346,11 +348,13 @@ export function SmartRfGuide({
   return (
     <div className="flex min-w-0 flex-col gap-3 rounded-lg bg-background-70 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {compact && <strong>{l10n.getString('beginner_rf-next-title')}</strong>}
+        {compact && (
+          <strong>{l10n.getString('diagnostics_rf-next-title')}</strong>
+        )}
         <span
           className={compact ? 'text-xs text-background-20' : 'font-semibold'}
         >
-          {l10n.getString('beginner_rf-smart-summary', {
+          {l10n.getString('diagnostics_rf-smart-summary', {
             pairs,
             boards: plan.boards.length,
           })}
@@ -360,7 +364,9 @@ export function SmartRfGuide({
             variant="secondary"
             onClick={() => selectSwap(!swap.usePair)}
             id={
-              swap.usePair ? 'beginner_rf-smart-resume' : 'beginner_rf-swap-use'
+              swap.usePair
+                ? 'diagnostics_rf-smart-resume'
+                : 'diagnostics_rf-swap-use'
             }
           />
         )}
@@ -369,7 +375,9 @@ export function SmartRfGuide({
             variant="secondary"
             onClick={() => selectAnswer(adding ? 'only' : 'more')}
             id={
-              adding ? 'beginner_rf-smart-resume' : 'beginner_rf-smart-insert'
+              adding
+                ? 'diagnostics_rf-smart-resume'
+                : 'diagnostics_rf-smart-insert'
             }
           />
         )}
@@ -379,20 +387,20 @@ export function SmartRfGuide({
             className="text-sm text-amber-200 hover:underline"
             onClick={() => showHistory()}
           >
-            {l10n.getString('beginner_rf-smart-pending', { count: pending })}
+            {l10n.getString('diagnostics_rf-smart-pending', { count: pending })}
           </button>
         )}
       </div>
       {!pairs && pending > 0 && (
         <p className="text-sm text-amber-200">
-          {l10n.getString('beginner_rf-smart-review-first')}
+          {l10n.getString('diagnostics_rf-smart-review-first')}
         </p>
       )}
       <div className="flex flex-col gap-2" aria-live="polite">
         {plan.options && !optional && !choosing && !swap?.usePair && (
           <div className="flex flex-wrap items-center gap-2">
             <strong className="text-sm">
-              {l10n.getString('beginner_rf-smart-question')}
+              {l10n.getString('diagnostics_rf-smart-question')}
             </strong>
             {(['more', 'only'] as const).map((option) => (
               <Button
@@ -402,7 +410,7 @@ export function SmartRfGuide({
                 }
                 aria-pressed={answer === option}
                 onClick={() => selectAnswer(option)}
-                id={'beginner_rf-smart-' + option}
+                id={'diagnostics_rf-smart-' + option}
               />
             ))}
           </div>
@@ -412,8 +420,8 @@ export function SmartRfGuide({
             <strong className="text-sky-300 [overflow-wrap:anywhere]">
               {l10n.getString(
                 swap.fresh.length
-                  ? 'beginner_rf-swap-new'
-                  : 'beginner_rf-swap-known',
+                  ? 'diagnostics_rf-swap-new'
+                  : 'diagnostics_rf-swap-known',
                 {
                   id: (swap.fresh.length ? swap.fresh : swap.inserted)
                     .map(label)
@@ -423,7 +431,7 @@ export function SmartRfGuide({
             </strong>
             {next.a && next.b && (
               <span className="text-background-20 [overflow-wrap:anywhere]">
-                {l10n.getString('beginner_rf-swap-original', {
+                {l10n.getString('diagnostics_rf-swap-original', {
                   a: label(next.a),
                   b: label(next.b),
                 })}
@@ -435,14 +443,14 @@ export function SmartRfGuide({
                 onClick={() => selectSwap(true)}
                 id={
                   swap.fresh.length
-                    ? 'beginner_rf-swap-accept-new'
-                    : 'beginner_rf-swap-use'
+                    ? 'diagnostics_rf-swap-accept-new'
+                    : 'diagnostics_rf-swap-use'
                 }
               />
               <Button
                 variant="secondary"
                 onClick={() => selectSwap(false)}
-                id="beginner_rf-swap-decline"
+                id="diagnostics_rf-swap-decline"
               />
             </div>
           </div>
@@ -450,7 +458,7 @@ export function SmartRfGuide({
           <p className="text-sm text-background-10 [overflow-wrap:anywhere]">
             {!asking && next.reason !== 'done' && (
               <strong className="mr-2 text-background-20">
-                {l10n.getString('beginner_rf-purpose')}
+                {l10n.getString('diagnostics_rf-purpose')}
               </strong>
             )}
             {purpose()}
@@ -458,7 +466,7 @@ export function SmartRfGuide({
         )}
         {!choosing && partner?.caution && (
           <p className="text-sm text-amber-200">
-            {l10n.getString('beginner_rf-smart-caution', {
+            {l10n.getString('diagnostics_rf-smart-caution', {
               id: label(partner.id),
             })}
           </p>
@@ -497,14 +505,14 @@ export function SmartRfGuide({
                 key={board.port}
                 className="break-all text-xs text-background-20"
               >
-                {l10n.getString('beginner_rf-ports-other')} · {board.port}{' '}
+                {l10n.getString('diagnostics_rf-ports-other')} · {board.port}{' '}
                 {board.serial} ·{' '}
                 {l10n.getString(
                   boards.includes(board)
-                    ? 'beginner_rf-ports-unused'
+                    ? 'diagnostics_rf-ports-unused'
                     : board.testFirmware === false
-                      ? 'beginner_rf-ports-firmware'
-                      : 'beginner_rf-ports-identity'
+                      ? 'diagnostics_rf-ports-firmware'
+                      : 'diagnostics_rf-ports-identity'
                 )}
               </span>
             ))}
@@ -512,8 +520,8 @@ export function SmartRfGuide({
               <p className="text-sm text-background-20">
                 {l10n.getString(
                   compact
-                    ? 'beginner_rf-next-steps'
-                    : 'beginner_rf-smart-steps',
+                    ? 'diagnostics_rf-next-steps'
+                    : 'diagnostics_rf-smart-steps',
                   {
                     count: next.count,
                     seconds: next.count * 8,
@@ -529,7 +537,7 @@ export function SmartRfGuide({
                   className="self-start text-sm text-background-20 hover:underline"
                   onClick={chooseSix}
                 >
-                  {l10n.getString('beginner_rf-smart-manual-six')}
+                  {l10n.getString('diagnostics_rf-smart-manual-six')}
                 </button>
               )}
           </>
@@ -550,7 +558,7 @@ export function SmartRfGuide({
                   <RfBoardQuality board={board} />
                 </div>
                 <span className="text-xs text-background-30">
-                  {l10n.getString('beginner_rf-diagnosis-counts', {
+                  {l10n.getString('diagnostics_rf-diagnosis-counts', {
                     total: board.normal + board.retest + board.failed,
                     normal: board.normal,
                     retest: board.retest,
@@ -561,7 +569,7 @@ export function SmartRfGuide({
             ))}
           </div>
           <span className="text-xs text-background-30">
-            {l10n.getString('beginner_rf-smart-basis')}
+            {l10n.getString('diagnostics_rf-smart-basis')}
           </span>
         </div>
       )}

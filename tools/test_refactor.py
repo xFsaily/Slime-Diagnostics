@@ -41,6 +41,7 @@ class RefactorTests(unittest.TestCase):
                 boundary("page", access, renderer=True)
         boundary("entry", "import { diagnosticBridge } from '../diagnostics/bridge'", renderer=False)
         for registration in ("ipcMain.handle('beginner-usb', handler)", "IPC_CHANNELS.BEGINNER_USB",
+                             "from '../../dev/diagnostics-device-service'", "from '../../dev/beginner-device-service'",
                              "from '../../dev/test-debug-log'"):
             with self.subTest(registration=registration), self.assertRaises(ValueError):
                 boundary("entry", registration, renderer=False)

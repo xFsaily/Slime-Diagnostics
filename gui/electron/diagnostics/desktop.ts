@@ -15,9 +15,9 @@ import {
 import { createDebugLog } from '../../dev/test-debug-log';
 import workerPath from '../../dev/test-debug-worker.mjs?modulePath';
 import {
-  createBeginnerDeviceService,
+  createDiagnosticsDeviceService,
   MAX_UF2_BYTES,
-} from '../../dev/beginner-device-service';
+} from '../../dev/diagnostics-device-service';
 import { registerDiagnostics } from './bridge';
 import { desktopServices } from './services';
 
@@ -31,9 +31,9 @@ export function installDiagnostics(
   currentWindow: () => BrowserWindow | null,
   logDirectory: string
 ) {
-  const beginnerDeviceService = createBeginnerDeviceService(
+  const diagnosticsDeviceService = createDiagnosticsDeviceService(
     app.isPackaged
-      ? join(process.resourcesPath, 'beginner')
+      ? join(process.resourcesPath, 'diagnostics')
       : join(app.getAppPath(), 'dev')
   );
 
@@ -49,7 +49,7 @@ export function installDiagnostics(
     () => currentWindow()?.webContents,
     developmentUrl,
     desktopServices(
-      beginnerDeviceService,
+      diagnosticsDeviceService,
       diagnostics,
       MAX_UF2_BYTES,
       () => app.getPath('downloads'),

@@ -6,7 +6,7 @@ import { createDebugLog } from './test-debug-log';
 
 export function testDebugApi(logs: string): PluginOption {
   return {
-    name: 'beginner-test-debug',
+    name: 'diagnostics-test-debug',
     configureServer(server) {
       const service = createDebugLog(
         logs,

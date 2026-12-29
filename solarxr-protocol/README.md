@@ -7,7 +7,7 @@ but intends to be flexible enough to support *any* type of FBT hardware, includi
 This copy is based on [SolarXR 00c38a6](https://github.com/SlimeVR/SolarXR-Protocol/tree/00c38a6dc28070b30850a89c26b17928e56245d4).
 The schema and generated bindings match this upstream revision. The
 [diagnostics protocol](../diagnostics-protocol/README.md) has its own schema,
-transport and bindings. See the [desktop build guide](../BUILD-WINDOWS.md).
+transport and bindings. See the [desktop build guide](../docs/development/BUILD-WINDOWS.md).
 
 ## License
 

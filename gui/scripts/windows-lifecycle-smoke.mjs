@@ -101,7 +101,7 @@ async function exercise(launch, eof) {
 }
 
 try {
-  await cp(join(build, 'beginner/jre'), jre, { recursive: true });
+  await cp(join(build, 'diagnostics/jre'), jre, { recursive: true });
   await cp(join(build, '../server/desktop/build/libs/slimevr.jar'), jar);
   await cp(jar, join(separate, 'resources/slimevr.jar'));
   // In the EOF case only the JVM itself comes from the target installation.

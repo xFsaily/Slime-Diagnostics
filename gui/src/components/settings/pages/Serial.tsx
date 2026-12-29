@@ -521,7 +521,9 @@ export function Serial({
                           onClick={target ? onFlashFirmware : dfu}
                         >
                           {l10n.getString(
-                            target ? 'beginner_uf2-open' : 'settings-serial-dfu'
+                            target
+                              ? 'diagnostics_uf2-open'
+                              : 'settings-serial-dfu'
                           )}
                         </Button>
                       )}

@@ -67,14 +67,14 @@ export function pairingView(
     (waiting || savedOnly) && !!reply && wirelessCause(reply, imu) === 'imu';
   const savedWithoutImu = savedOnly && missingImu;
   const title = working
-    ? 'beginner_pair-progress'
+    ? 'diagnostics_pair-progress'
     : succeeded
-      ? 'beginner_pair-complete-title'
+      ? 'diagnostics_pair-complete-title'
       : savedWithoutImu
-        ? 'beginner_pair-no-imu-title'
+        ? 'diagnostics_pair-no-imu-title'
         : savedOnly
-          ? 'beginner_pair-saved-title'
-          : 'beginner_pair-incomplete-title';
+          ? 'diagnostics_pair-saved-title'
+          : 'diagnostics_pair-incomplete-title';
   return {
     working,
     waiting,

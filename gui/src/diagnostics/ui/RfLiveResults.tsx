@@ -37,9 +37,9 @@ export function RfLiveResults({
   const loss = ({ sent, received }: SmolRfTestDirectionT) =>
     sent > 0 ? percent.format((sent - received) / sent) : '—';
   const counts = [
-    ['beginner_rf-live-sent', aToB.sent],
-    ['beginner_rf-live-received', aToB.received],
-    ['beginner_rf-live-returned', bToA.received],
+    ['diagnostics_rf-live-sent', aToB.sent],
+    ['diagnostics_rf-live-received', aToB.received],
+    ['diagnostics_rf-live-returned', bToA.received],
   ] as const;
 
   return (
@@ -47,7 +47,7 @@ export function RfLiveResults({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-lg bg-background-70 p-4">
           <h3 className="mb-2 text-sm text-background-10">
-            {l10n.getString('beginner_rf-live-signal')}
+            {l10n.getString('diagnostics_rf-live-signal')}
           </h3>
           <dl className="grid grid-cols-2 gap-3">
             {signalDirections.map(({ key, label, color }) => (
@@ -72,7 +72,7 @@ export function RfLiveResults({
                     </>
                   ) : (
                     <span className="text-xl text-status-warning">
-                      {l10n.getString('beginner_rf-live-no-signal')}
+                      {l10n.getString('diagnostics_rf-live-no-signal')}
                     </span>
                   )}
                 </dd>
@@ -82,7 +82,7 @@ export function RfLiveResults({
         </div>
         <div className="rounded-lg bg-background-70 p-4">
           <h3 className="mb-2 text-sm text-background-10">
-            {l10n.getString('beginner_rf-live-window')}
+            {l10n.getString('diagnostics_rf-live-window')}
           </h3>
           <dl className="grid grid-cols-3 gap-2">
             {counts.map(([label, count]) => (
@@ -98,12 +98,12 @@ export function RfLiveResults({
           </dl>
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums">
             <span>
-              {l10n.getString('beginner_rf-live-forward-loss', {
+              {l10n.getString('diagnostics_rf-live-forward-loss', {
                 loss: loss(aToB),
               })}
             </span>
             <span>
-              {l10n.getString('beginner_rf-live-return-loss', {
+              {l10n.getString('diagnostics_rf-live-return-loss', {
                 loss: loss(bToA),
               })}
             </span>
@@ -201,7 +201,7 @@ function SignalTrend({ history }: { history: RfSignalPoint[] }) {
     return () => observer.disconnect();
   }, [history]);
 
-  const title = l10n.getString('beginner_rf-live-trend');
+  const title = l10n.getString('diagnostics_rf-live-trend');
   return (
     <figure className="min-w-0 rounded-lg bg-background-80 px-3 pt-3">
       <figcaption className="flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-background-10">

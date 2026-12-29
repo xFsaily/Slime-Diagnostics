@@ -25,7 +25,7 @@ test('bare board waits without rotation instructions, then finishes only the pai
   for (const status of [Status.SUCCESS, Status.NO_WIRELESS_DATA]) {
     for (const line of ['IMU: None', 'IMU: NONE | Mag: None (disabled)', '\x1b[34mIMU: none\x1b[0m']) {
       const view = simulate(status, line);
-      assert.equal(view.title, 'beginner_pair-no-imu-title');
+      assert.equal(view.title, 'diagnostics_pair-no-imu-title');
       assert.equal(view.progress, 100);
       assert.ok(view.savedWithoutImu && view.savedOnly && !view.succeeded && !view.working);
     }
@@ -35,7 +35,7 @@ test('bare board waits without rotation instructions, then finishes only the pai
 test('missing, unsearched and identified IMUs keep normal wireless diagnostics', () => {
   for (const line of ['', 'IMU: not searching', 'IMU: unknown', 'IMU: --', 'IMU: LSM6DSV | Mag: None']) {
     const view = simulate(Status.NO_WIRELESS_DATA, line);
-    assert.equal(view.title, 'beginner_pair-saved-title');
+    assert.equal(view.title, 'diagnostics_pair-saved-title');
     assert.ok(!view.missingImu && !view.succeeded);
     assert.equal(view.progress, 90);
   }
@@ -45,10 +45,10 @@ test('missing, unsearched and identified IMUs keep normal wireless diagnostics',
 test('a real pose overrides a stale None line and a timeout never completes pairing', () => {
   const live = simulate(Status.CONNECTED);
   assert.ok(live.succeeded && !live.savedWithoutImu);
-  assert.equal(live.title, 'beginner_pair-complete-title');
+  assert.equal(live.title, 'diagnostics_pair-complete-title');
   const interrupted = simulate(Status.IN_PROGRESS, undefined, {}, true);
   assert.ok(!interrupted.missingImu && !interrupted.working && !interrupted.succeeded);
-  assert.equal(interrupted.title, 'beginner_pair-incomplete-title');
+  assert.equal(interrupted.title, 'diagnostics_pair-incomplete-title');
 });
 
 test('serial errors, conflicting wireless reports and different channels override bare-board guidance', () => {
@@ -56,7 +56,7 @@ test('serial errors, conflicting wireless reports and different channels overrid
     Status.RECEIVER_FULL, Status.PORT_BUSY, Status.ERROR, Status.TRACKER_NO_REPLY]) {
     const view = simulate(status);
     assert.ok(!view.savedWithoutImu && !view.succeeded);
-    assert.equal(view.title, 'beginner_pair-incomplete-title');
+    assert.equal(view.title, 'diagnostics_pair-incomplete-title');
   }
   for (const [flags, cause] of [
     [{ slotConflict: true }, 'slot'],

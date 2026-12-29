@@ -45,7 +45,6 @@
 | `gui/public/models/` | 姿态预览模型 `tracker.gltf` 和 `extension.gltf` |
 | `gui/public/sounds/` | 14 个 OGG 音效，涵盖重置、暂停、恢复与提示音 |
 | `gui/public/videos/` | `autobone.webm` 和 `turn-on-tracker.webm` 两段引导视频 |
-| `assets/img/onboarding.png`、`gui/src/logo.svg` | 上游文档截图及源码中的 React 标志。两者均未用作本版应用图标 |
 
 另有 `gui/src/sounds/xylophone.ts` 的提示音生成代码，Copyright (c) 2019 Justin Taddei。保留源文件头，并附[原 MIT 声明](Xylophone-MIT.txt)。
 
@@ -56,4 +55,4 @@
 - **双板无线测试**　`gui/public/images/rf-guide/pose-1.png` 至 `pose-6.png` 来自动捕教程的摆法示意图，经裁剪和整理。前三张展示贴近摆法，后三张使用 AI 辅助制作的 7 cm 间隔示意图。
 - **应用标识**　手持扳手的史莱姆由本项目使用 AI 辅助制作，导出为网页图标、桌面及托盘图标、安装程序图标和移动端启动图标。它与 SlimeVR 官方标志分开使用。
 
-本清单只覆盖界面素材和相关署名。协议、服务端、运行时与构建依赖的说明见源码根目录的 `UPSTREAM.md` 和 `server/core/resources/ThirdPartyNotices.txt`。
+本清单只覆盖界面素材和相关署名。协议、服务端、运行时与构建依赖的说明见源码中的 `docs/UPSTREAM.md` 和 `server/core/resources/ThirdPartyNotices.txt`。

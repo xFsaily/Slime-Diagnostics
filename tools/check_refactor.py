@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / "docs/refactor/baseline.json"
 SCHEMA = ROOT / "solarxr-protocol/schema"
-IDENTITY_PATHS = ("gui/electron/main/paths.ts", "gui/electron-builder.beginner.yml",
+IDENTITY_PATHS = ("gui/electron/main/paths.ts", "gui/electron-builder.diagnostics.yml",
                   "gui/electron/resources/windows-diagnostics.nsi")
 
 
@@ -114,7 +114,7 @@ def check_gui_boundary(path, text, *, renderer):
                      r"|@/(?:store/|hooks/websocket-api)|\buseWebsocketAPI\b")
     else:
         forbidden = (r"\bBEGINNER_[A-Z_]+\b|['\"]beginner-(?:usb|prepare-uf2|write-uf2|diagnostic-|deep-|tracker-)"
-                     r"|/dev/(?:beginner-device-service|test-debug-log|deep-archive)")
+                     r"|/dev/(?:(?:diagnostics|beginner)-device-service|test-debug-log|deep-archive)")
     require(not re.search(forbidden, text), f"Diagnostics GUI boundary crossed in {path}")
 
 
@@ -141,7 +141,7 @@ def check_static(baseline):
             "Tracker state must not depend on host objects or UI modules")
     gui = ROOT / "gui"
     views = gui / "src/diagnostics/ui"
-    require((views / "BeginnerUsbPage.tsx").is_file() and (views / "TrackerLogSettings.tsx").is_file(),
+    require((views / "DiagnosticsPage.tsx").is_file() and (views / "TrackerLogSettings.tsx").is_file(),
             "Diagnostics screens missing")
     for path in views.rglob("*.ts*"):
         check_gui_boundary(path.name, path.read_text("utf-8"), renderer=True)

@@ -4,8 +4,8 @@ extraMetadata:
   description: A community build based on SlimeVR Server with USB, firmware, and wireless tracker diagnostics
 
 directories:
-  output: ../build/beginner/windows-installer/artifacts
-electronDist: ../build/beginner/windows-installer/electron-x64
+  output: ../build/diagnostics/windows-installer/artifacts
+electronDist: ../build/diagnostics/windows-installer/electron-x64
 electronLanguages:
   - zh-CN
   - en-US
@@ -26,17 +26,17 @@ win:
   extraResources:
     - from: ../server/desktop/build/libs/slimevr.jar
       to: slimevr.jar
-    - from: ../build/beginner/jre
+    - from: ../build/diagnostics/jre
       to: jre
-    - from: ../build/beginner/windows-installer/steamvr
+    - from: ../build/diagnostics/windows-installer/steamvr
       to: .
     - from: ../server/core/resources
       to: .
     - from: dev
-      to: beginner
+      to: diagnostics
       filter:
-        - beginner-usb.ps1
-        - beginner-uf2.ps1
+        - diagnostics-usb.ps1
+        - diagnostics-uf2.ps1
     - from: ../LICENSE-APACHE
       to: licenses/LICENSE-APACHE
     - from: ../LICENSE-MIT

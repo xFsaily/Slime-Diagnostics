@@ -34,41 +34,41 @@ export function RfBoardQuality({
     <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
       <span
         className={`rounded px-1.5 py-0.5 font-semibold ${color}`}
-        title={l10n.getString('beginner_rf-quality-help')}
+        title={l10n.getString('diagnostics_rf-quality-help')}
       >
         {l10n.getString(
-          'beginner_rf-quality-' + label,
+          'diagnostics_rf-quality-' + label,
           quality.count !== undefined ? { count: quality.count } : undefined
         )}
       </span>
       <span
         className={`tabular-nums ${label === 'reference' ? 'font-semibold text-background-10' : 'text-background-20'}`}
-        title={l10n.getString('beginner_rf-ranking-help')}
+        title={l10n.getString('diagnostics_rf-ranking-help')}
       >
         {label === 'suspect' || label === 'weak'
-          ? l10n.getString('beginner_rf-ranking-retest')
+          ? l10n.getString('diagnostics_rf-ranking-retest')
           : rank
             ? l10n.getString(
                 label === 'reference'
                   ? rank.tied
-                    ? 'beginner_rf-ranking-tied'
-                    : 'beginner_rf-ranking'
+                    ? 'diagnostics_rf-ranking-tied'
+                    : 'diagnostics_rf-ranking'
                   : rank.tied
-                    ? 'beginner_rf-ranking-provisional-tied'
-                    : 'beginner_rf-ranking-provisional',
+                    ? 'diagnostics_rf-ranking-provisional-tied'
+                    : 'diagnostics_rf-ranking-provisional',
                 {
                   position: rank.position,
                   total: rank.total,
                 }
               )
-            : l10n.getString('beginner_rf-ranking-pending')}
+            : l10n.getString('diagnostics_rf-ranking-pending')}
       </span>
       {showCount && (
         <span
           className="text-background-20"
-          title={l10n.getString('beginner_rf-smart-basis')}
+          title={l10n.getString('diagnostics_rf-smart-basis')}
         >
-          {l10n.getString('beginner_rf-quality-groups', {
+          {l10n.getString('diagnostics_rf-quality-groups', {
             count: board.normal + board.retest + board.failed,
           })}
         </span>
@@ -99,11 +99,11 @@ export function RfBoardDiagnosis({
     return `${l10n.getString(pose.orientation)} · ${l10n.getString(pose.gap)}`;
   }
   const pending = history.loading
-    ? 'beginner_rf-diagnosis-loading'
+    ? 'diagnostics_rf-diagnosis-loading'
     : superseded
-      ? 'beginner_rf-diagnosis-newer'
+      ? 'diagnostics_rf-diagnosis-newer'
       : !link
-        ? 'beginner_rf-diagnosis-identity'
+        ? 'diagnostics_rf-diagnosis-identity'
         : undefined;
   const info =
     !pending && link
@@ -145,14 +145,14 @@ export function RfBoardDiagnosis({
 
   return (
     <section
-      aria-label={l10n.getString('beginner_rf-diagnosis-title')}
+      aria-label={l10n.getString('diagnostics_rf-diagnosis-title')}
       className="flex flex-col gap-2 rounded-lg bg-background-70 p-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Typography bold id="beginner_rf-diagnosis-title" />
+        <Typography bold id="diagnostics_rf-diagnosis-title" />
         {referenceB && (
           <span className="text-xs text-sky-300">
-            {l10n.getString('beginner_rf-diagnosis-reference-b')}
+            {l10n.getString('diagnostics_rf-diagnosis-reference-b')}
           </span>
         )}
       </div>
@@ -171,7 +171,7 @@ export function RfBoardDiagnosis({
                       ? 'text-sky-300'
                       : 'text-status-warning'
               }
-              id={`beginner_rf-diagnosis-${info.result}`}
+              id={`diagnostics_rf-diagnosis-${info.result}`}
               vars={{
                 role: info.suspect ?? (info.result === 'next' ? info.role : ''),
                 id: info.result === 'next' ? info.id : (info.control ?? ''),
@@ -184,22 +184,22 @@ export function RfBoardDiagnosis({
                 color="secondary"
                 id={
                   referenceB && info.suspect === 'B'
-                    ? 'beginner_rf-diagnosis-recheck-reference'
-                    : 'beginner_rf-diagnosis-confirm'
+                    ? 'diagnostics_rf-diagnosis-recheck-reference'
+                    : 'diagnostics_rf-diagnosis-confirm'
                 }
               />
             )}
             {requestId === undefined && info.followUp && (
               <Typography
                 color="secondary"
-                id="beginner_rf-diagnosis-follow-up"
+                id="diagnostics_rf-diagnosis-follow-up"
                 vars={info.followUp}
               />
             )}
             {requestId === undefined && info.signalNext && (
               <Typography
                 color="secondary"
-                id="beginner_rf-diagnosis-signal-next"
+                id="diagnostics_rf-diagnosis-signal-next"
                 vars={info.signalNext}
               />
             )}
@@ -213,7 +213,7 @@ export function RfBoardDiagnosis({
               ) && (
                 <Typography
                   color="secondary"
-                  id="beginner_rf-diagnosis-signal-start"
+                  id="diagnostics_rf-diagnosis-signal-start"
                 />
               )}
             {info.third.map(({ id, failed }) => (
@@ -221,7 +221,7 @@ export function RfBoardDiagnosis({
                 key={id}
                 bold
                 color="text-red-300"
-                id="beginner_rf-diagnosis-third"
+                id="diagnostics_rf-diagnosis-third"
                 vars={{ id, count: failed }}
               />
             ))}
@@ -230,7 +230,7 @@ export function RfBoardDiagnosis({
                 key={id}
                 bold
                 color="text-status-warning"
-                id="beginner_rf-diagnosis-signal-third"
+                id="diagnostics_rf-diagnosis-signal-third"
                 vars={{ id, pose: placement(step), count, total }}
               />
             ))}
@@ -257,13 +257,13 @@ export function RfBoardDiagnosis({
                       {priority && (
                         <span className="text-xs font-semibold text-status-warning">
                           {l10n.getString(
-                            'beginner_rf-diagnosis-board-priority'
+                            'diagnostics_rf-diagnosis-board-priority'
                           )}
                         </span>
                       )}
                     </div>
                     <span className="text-xs text-background-20">
-                      {l10n.getString('beginner_rf-diagnosis-counts', {
+                      {l10n.getString('diagnostics_rf-diagnosis-counts', {
                         total: normal + failed + retest,
                         normal,
                         failed,
@@ -272,15 +272,18 @@ export function RfBoardDiagnosis({
                     </span>
                     {signal.status === 'weak' && !suspect && (
                       <span className="text-xs text-status-warning">
-                        {l10n.getString('beginner_rf-diagnosis-signal-detail', {
-                          pose: placement(signal.step),
-                          count: signal.count,
-                          total: signal.total,
-                          good: signal.good,
-                          margin: rfWeakMarginDb,
-                          min: signal.min.toFixed(1),
-                          max: signal.max.toFixed(1),
-                        })}
+                        {l10n.getString(
+                          'diagnostics_rf-diagnosis-signal-detail',
+                          {
+                            pose: placement(signal.step),
+                            count: signal.count,
+                            total: signal.total,
+                            good: signal.good,
+                            margin: rfWeakMarginDb,
+                            min: signal.min.toFixed(1),
+                            max: signal.max.toFixed(1),
+                          }
+                        )}
                       </span>
                     )}
                   </div>
@@ -290,15 +293,15 @@ export function RfBoardDiagnosis({
           </div>
           {info.boards.some((board) => board.signal.status === 'weak') && (
             <Typography
-              id="beginner_rf-diagnosis-signal-advice"
+              id="diagnostics_rf-diagnosis-signal-advice"
               color="secondary"
             />
           )}
           <span className="text-xs text-background-30">
             {l10n.getString(
               history.unavailable
-                ? 'beginner_rf-diagnosis-offline'
-                : 'beginner_rf-diagnosis-basis'
+                ? 'diagnostics_rf-diagnosis-offline'
+                : 'diagnostics_rf-diagnosis-basis'
             )}
           </span>
         </>

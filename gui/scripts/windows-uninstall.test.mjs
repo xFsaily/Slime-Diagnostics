@@ -18,7 +18,7 @@ const deletion = uninstall.indexOf('Delete "$INSTDIR\\Uninstall.exe"');
 
 test('WiX uses the installed runtime and skips driver removal during an upgrade', () => {
   const wix = readFileSync(
-    new URL('../electron/resources/windows-beginner.wxs', import.meta.url),
+    new URL('../electron/resources/windows-diagnostics.wxs', import.meta.url),
     'utf8'
   );
   assert.match(wix, /Id="RegisterBundledDriver" FileKey="\$\(var.JavawFile\)"\s+ExeCommand="-jar &quot;\[#\$\(var.ServerFile\)\]&quot; --install"\s+Execute="commit" Impersonate="yes" Return="ignore"/);

@@ -1,59 +1,80 @@
-# Slime Diagnostics
+<h1 align="center">Slime Diagnostics</h1>
 
-**21.1.7 · Windows x64 绿色免安装版 · 动捕教程配套工具**　[更新说明](RELEASE-21.1.7.md) · [操作手册](新手版说明.md) · [从源码构建](BUILD-WINDOWS.md)
+<p align="center">DIY 动捕教程配套工具 · 基于 SlimeVR Server 21.1.0 的非官方社区版</p>
 
-这是基于 [SlimeVR Server 21.1.0](https://github.com/SlimeVR/SlimeVR-Server/tree/c11dc54ed1a745ffc4b15db7f820d8d0c1993990) 的非官方社区修改版，面向用 nRF52840 开发板制作追踪器的用户。它保留了原有的追踪器分配、校准和姿态显示，在侧栏增加了「测试调试」。
+<h2 align="center"><a href="https://github.com/xFsaily/Slime-Diagnostics/releases/download/v21.1.7/Slime-Diagnostics-21.1.7-Portable-x64.zip">↓ 下载 Windows 绿色版</a></h2>
 
-## 快速开始（绿色免安装版）
+<p align="center"><strong>21.1.7 · Windows x64 · ZIP · 约 217 MB</strong><br><a href="https://github.com/xFsaily/Slime-Diagnostics/releases/tag/v21.1.7">查看发布页</a></p>
 
-1. 在本仓库 **Releases** 中找 `v21.1.7`，展开 **Assets**，下载 **`Slime-Diagnostics-21.1.7-Portable-x64.zip`**。运行前请按同版 `SHA256SUMS.txt` 核对 SHA-256。其余源码包供开发者[自行构建](BUILD-WINDOWS.md)和合规查验，普通用户无需下载。
-2. **先完整解压**到有写入权限的文件夹，再双击 `Slime Diagnostics.exe`，打开左侧「测试调试」。内含 Java 17，无需另装系统 Java。不要在压缩包预览窗口中直接运行，也不要解压到无写入权限的系统目录。
-3. **只测开发板、刷固件或用串口时无需 SteamVR**，绿色版默认也不会自动注册 SteamVR 驱动。如果提示端口被占用，请先从系统托盘退出已在运行的 SlimeVR 或原安装版 Slime Diagnostics。
-4. **使用 SteamVR**　已有 SlimeVR 驱动可以直接用。若已运行过 SteamVR，绿色版启动时检测到缺少驱动会提示注册。选「暂不注册」只跳过这次，下次启动时若仍缺少驱动，会再次提醒。选「以后不再提醒」会把选择保存在 `data` 中，之后仍可从托盘手动注册。
-   - 注册时先退出 SteamVR，点「现在注册驱动」或右键托盘图标选 **「SteamVR 驱动 → 注册驱动」**，完成后重启 SteamVR。
-   - 如果注册过本目录的驱动，改用官方 SlimeVR 或移动、更新、删除程序前，先退出 SteamVR，再从托盘点 **「SteamVR 驱动 → 取消注册」**。
-5. **数据保存与更新**：设置、名称、测试记录和日志都保存在程序旁的 `data` 文件夹，不会自动读取或覆盖原安装版的配置。升级时退出程序，把新版解压到新文件夹，**只复制旧版的 `data` 文件夹**过去即可。转发给别人请分享原始 ZIP，不要分享 `data`。详见[绿色版使用说明](新手版说明.md#绿色版)。
+**先完整解压到可写文件夹** → 双击 `Slime Diagnostics.exe` → 打开左侧「测试调试」。
 
-21.1.7 面向观众只提供 Windows x64 免安装绿色 ZIP。历史安装版记录见 [21.1.6](RELEASE-21.1.6.md)，21.1.7 的验证范围见[本版说明](RELEASE-21.1.7.md)。
+电脑端免安装，已内置 Java 17。
 
-## 跟着教程操作
+## 固件下载
 
-| 你要做什么 | 进入「测试调试」后怎么做 | 重点看什么 |
-|---|---|---|
-| 刚收到开发板 | 用能传数据的 USB 线接入，打开[设备卡片](新手版说明.md#检查一块开发板) | 设备是否出现、能否读到固件。没装传感器的裸板可能显示无 IMU |
-| 焊接前筛查无线信号 | 两块板都先刷兼容的射频测试固件，再开[双板无线测试](新手版说明.md#双板无线测试) | 先做三种摆法，观察两个方向的信号和丢包。结果可疑时用六种摆法或第三块板复测 |
-| 让追踪器连接指定接收器 | 刷回追踪器固件，接上追踪器和接收器，展开追踪器卡片，点[配对接收器](新手版说明.md#指定配对与无线确认) | 先确认配对是否保存，再转动追踪器看无线姿态是否更新 |
-| 查串口或配对问题 | 打开[多串口调试](新手版说明.md#多串口调试)，按设备查看输出 | 先核对指令目标。切换到其他串口软件前，断开当前连接 |
+适用于 nRF52840 ProMicro / SuperMini 开发板及[配套开源硬件项目](https://oshwhub.com/ranqiu/project_rbqrdlkk)中使用普通 I²C 固件的模块。
 
-射频测试固件用于两块裸板之间收发数据。安装 IMU 后，正常动捕需要适配板型、传感器和接线的追踪器固件。本仓库不附带用于刷写的 UF2。单次双板测试只能反映这条无线链路的情况，无法仅凭一对板子的结果确认哪一块损坏。
+| 固件（点击下载） | 用途 |
+| :--- | :--- |
+| [双板测试 0.3.3 · ZIP](https://github.com/xFsaily/Slime-Diagnostics/releases/download/v21.1.7/RF-Test-0.3.3-Sailwindy.zip) | 焊接前测试无线信号和丢包，两块开发板刷同一份固件 |
+| [追踪器 I²C · UF2](https://github.com/jitingcn/SlimeVR-Tracker-nRF/releases/download/261223/SlimeNRF_ProMicro_Tracker_I2C.uf2) | 用于制作追踪器，每块追踪器主板都需要刷写 |
+| [接收器 · UF2](https://github.com/jitingcn/SlimeVR-Tracker-nRF/releases/download/261223/SlimeNRF_ProMicro_Receiver.uf2) | 用于自制接收器，成品接收器无需刷写 |
 
-## 开发与运行
+双板测试无需接收器，刷写前请先解压 ZIP。**测完信号后，务必按用途换刷追踪器或接收器固件**（测试固件不提供姿态）。
 
-- **绿色桌面版**　按[构建说明](BUILD-WINDOWS.md)准备环境。在源码根目录执行下方命令，生成带 Java 17 运行时的 Windows x64 免安装 ZIP。首次编译需要联网。脚本只在本地生成文件，不会自动安装或发布。
-- **开发预览**　见 [Edge 预览与关闭方法](新手版说明.md#edge-开发预览)。仅关闭浏览器标签页不会结束后台服务。
-- **避免设备冲突**　同一台电脑一次运行一个服务端。开始配对、刷入或双板测试前，请先释放相应串口。
-- **SteamVR**　绿色版默认不自动注册驱动。按需从托盘菜单执行「SteamVR 驱动 → 注册驱动 / 取消注册」；已有同名 SlimeVR 驱动时会保留原驱动。SteamVR 本身仍需通过 Steam 安装。
-- **移除**　若注册过本目录的驱动，先退出 SteamVR 并在托盘取消注册；退出程序后直接删除整个解压文件夹即可。如需保留设置，备份其中的 `data` 文件夹。
+追踪器和接收器固件由 [jitingcn](https://github.com/jitingcn/SlimeVR-Tracker-nRF/releases/tag/261223) 发布，版本标签 `261223`。
 
-```powershell
-python -I -B -u tools\build_windows.py portable
-```
+## 常见问题
 
-绿色版压缩包位于 `build\portable\`，同目录生成 SHA-256 校验值。当前本地构建流程未配置代码签名。版本号相同的开发包也可能含不同改动，反馈问题时请附对应的提交号或文件校验值。
+<details>
+<summary><strong>第一次刷固件，怎么确认选对了？</strong></summary>
 
-## 反馈问题前先检查隐私
+- 打开「测试调试」，展开[设备卡片](docs/guide/使用手册.md#检查一块开发板)，按[刷入固件说明](docs/guide/使用手册.md#串口和刷入固件)操作。教程板刷机盘的应用区从 `0x1000` 开始，提示板型或应用区不匹配时请停止刷写。
+- 请在[配套开源硬件项目](https://oshwhub.com/ranqiu/project_rbqrdlkk)中确认模块所需的固件类型。需要 StackedSmol 固件的模块请另选对应版本。
+- 刷入上表的 **追踪器 I²C 固件** 后，如果版本显示 `0.0.0-unknown+0`，请展开「硬件与固件」。看到「固件提交号」为 `d952661af114` 就说明版本正确。
+- 成品接收器无需刷上方接收器固件；需要更新时请向卖家索取对应固件。
 
-日常监控默认开启，约每秒采样一次，默认保留最近 7 个 UTC 日期的追踪器采样。可在「设置 → 追踪器日志」调整、关闭或清理。其他事件、无线测试记录和已导出的文件有各自的保留方式。
+</details>
 
-普通诊断导出会替换部分设备标识，仍可含时间、佩戴部位和动作信息。[深度调试](新手版说明.md#深度调试模式)默认关闭，开启后可记录原始 HID 数据和逐帧动作。**请勿在公开 Issue 中粘贴完整串口输出，或上传诊断包、录制文件和未遮挡标识的截图。** 可以先提供操作步骤、固件版本、错误提示及预期结果。详见[日志说明](新手版说明.md#导出诊断日志)。
+<details>
+<summary><strong>双板信号偏弱，或配对了却没有姿态？</strong></summary>
 
-## 来源与许可
+- [双板无线测试](docs/guide/使用手册.md#双板无线测试)先选「三姿态初测」。单次只反映两块板之间的链路情况，结果可疑时换第三块板交叉复测。
+- 裸板或测试固件都没有姿态数据。请先断电装好传感器模块，确认已换刷追踪器固件，靠近接收器[配对](docs/guide/使用手册.md#指定配对与无线确认)后再转动查看。
+- 串口占用时，先关闭其他串口工具，再打开[多串口调试](docs/guide/使用手册.md#多串口调试)。同一台电脑一次只运行一个服务端。
 
-本项目由社区独立维护，与 SlimeVR 官方没有隶属关系。涉及本修改版的反馈请留在本项目中。
+</details>
 
-- [上游版本、修改范围与第三方声明](UPSTREAM.md)
-- [21.1.7 分发核对范围、Java 对应源码和依赖声明](DISTRIBUTION-21.1.7.md)
-- [软件依赖、运行时和许可核对](SOFTWARE.md) · [已核对的版本清单](tools/software-inventory.json)
-- [字体与第三方素材说明](gui/public/licenses/assets/README.md) · Windows 绿色版可在解压目录的 `resources/licenses/assets/` 离线查看
-- [MIT 许可](LICENSE-MIT) · [Apache 2.0 许可](LICENSE-APACHE) · [上游商标说明](TRADEMARK.md)
-- [协议生成与本地测试](BUILD-WINDOWS.md) · [贡献说明](CONTRIBUTING.md)
+<details>
+<summary><strong>要装 SteamVR 吗？换版本怎么保留设置？</strong></summary>
+
+只测开发板、刷固件和使用串口都不需要 SteamVR。电脑里已有 SlimeVR 驱动可直接沿用；若已运行过 SteamVR 但缺少驱动，启动绿色版会提示注册（点「暂不注册」只跳过本次，点「以后不再提醒」会记在 `data` 中，随时可从托盘重新操作）。手动操作时，先退出 SteamVR，右键托盘图标选「SteamVR 驱动 → 注册驱动」，完成后重启 SteamVR。
+
+**如果注册过本目录的驱动**，升级、移动、删除本目录或换回官方版前，先退出 SteamVR，再右键 Slime Diagnostics 的托盘图标，选「SteamVR 驱动 → 取消注册」。使用其他目录的驱动时可跳过这一步。
+
+升级时，从托盘退出旧版 Slime Diagnostics，将新版解压到可写的新文件夹，**只复制旧版的 `data` 文件夹**到新版程序旁。启动新版后按需重新注册驱动。绿色版不会自动导入安装版配置。详见[更新与保留设置](docs/guide/使用手册.md#更新与保留设置)。
+
+</details>
+
+<details>
+<summary><strong>遇到问题怎么反馈？</strong></summary>
+
+- 请在本项目提 Issue，附操作步骤、软件与固件版本及错误提示。日志位于程序旁的 `data\logs`（也可右键托盘点「打开绿色版数据目录」查看）。日常追踪器采样默认每秒一次、保留最近 7 个 UTC 日期，可在「设置 → 追踪器日志」调整；[深度调试](docs/guide/使用手册.md#深度调试模式)默认关闭。
+- [诊断日志](docs/guide/使用手册.md#导出诊断日志)可能含动作和设备信息。请勿公开上传诊断包、原始串口记录、录制文件、未遮挡编号的截图或个人 `data` 文件夹。
+
+</details>
+
+## 资料与源码
+
+[操作手册](docs/guide/使用手册.md) · [更新说明](docs/releases/RELEASE-21.1.7.md) · [版本文件与对应源码](https://github.com/xFsaily/Slime-Diagnostics/releases/tag/v21.1.7) · [从源码构建](docs/development/BUILD-WINDOWS.md)
+
+<details>
+<summary>开发、来源与许可</summary>
+
+本项目由社区独立维护，与 SlimeVR 官方没有隶属关系。基于 [SlimeVR Server 21.1.0](https://github.com/SlimeVR/SlimeVR-Server/tree/c11dc54ed1a745ffc4b15db7f820d8d0c1993990)，保留追踪器分配、校准和姿态显示，新增「测试调试」等功能。
+
+- [上游与修改范围](docs/UPSTREAM.md) · [贡献说明](.github/CONTRIBUTING.md) · [回归测试](docs/refactor/README.md#如何复测)
+- [分发说明与 Java 源码](docs/licenses/DISTRIBUTION-21.1.7.md) · [软件依赖](docs/licenses/SOFTWARE.md) · [版本清单](tools/software-inventory.json)
+- [字体与第三方素材](gui/public/licenses/assets/README.md) · [MIT](LICENSE-MIT) · [Apache 2.0](LICENSE-APACHE) · [商标说明](TRADEMARK.md)
+
+</details>

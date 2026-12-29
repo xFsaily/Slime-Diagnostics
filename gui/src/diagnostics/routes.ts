@@ -2,7 +2,7 @@
 const logs = 'tracker-logs';
 export const diagnosticRoutes = {
   devices: '/beginner-usb',
-  devicesLabel: 'beginner_usb-nav',
+  devicesLabel: 'diagnostics_usb-nav',
   logs,
   logsPath: '/settings/' + logs,
   logsLabel: 'settings-sidebar-tracker-logs',

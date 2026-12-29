@@ -2,7 +2,7 @@ import type { IncomingMessage } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import type { PluginOption } from 'vite';
 import { MAX_UF2_BYTES } from '../src/diagnostics/uf2-firmware';
-import { createBeginnerDeviceService } from './beginner-device-service';
+import { createDiagnosticsDeviceService } from './diagnostics-device-service';
 
 async function readImage(request: IncomingMessage) {
   const length = Number(request.headers['content-length']);
@@ -20,12 +20,12 @@ async function readImage(request: IncomingMessage) {
   return Buffer.concat(chunks, received);
 }
 
-export function beginnerUf2Flash(): PluginOption {
-  const service = createBeginnerDeviceService(
+export function diagnosticsUf2Flash(): PluginOption {
+  const service = createDiagnosticsDeviceService(
     fileURLToPath(new URL('.', import.meta.url))
   );
   return {
-    name: 'beginner-uf2-flash',
+    name: 'diagnostics-uf2-flash',
     configureServer(server) {
       server.middlewares.use('/api/beginner/uf2', async (req, res) => {
         const respond = (status: number, payload: object) => {

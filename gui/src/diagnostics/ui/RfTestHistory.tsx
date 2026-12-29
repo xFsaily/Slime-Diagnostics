@@ -27,16 +27,16 @@ import {
 import { diagnostic } from './diagnostic-log';
 
 const modeLabels: Partial<Record<string, string>> = {
-  screening: 'beginner_rf-history-guided-three',
-  guided: 'beginner_rf-history-guided',
-  live: 'beginner_rf-history-live',
-  quick: 'beginner_rf-start',
+  screening: 'diagnostics_rf-history-guided-three',
+  guided: 'diagnostics_rf-history-guided',
+  live: 'diagnostics_rf-history-live',
+  quick: 'diagnostics_rf-start',
 };
 
 const stageLabels: Partial<Record<SmolRfTestStage, string>> = {
-  [SmolRfTestStage.COMPLETE]: 'beginner_rf-history-complete',
-  [SmolRfTestStage.STOPPED]: 'beginner_rf-stopped',
-  [SmolRfTestStage.FAILED]: 'beginner_rf-failed',
+  [SmolRfTestStage.COMPLETE]: 'diagnostics_rf-history-complete',
+  [SmolRfTestStage.STOPPED]: 'diagnostics_rf-stopped',
+  [SmolRfTestStage.FAILED]: 'diagnostics_rf-failed',
 };
 
 // Keep the operator's decision local. Use the exact log ID, never a port,
@@ -125,8 +125,8 @@ export function useRfHistory(
         setBusy(false);
         setError(
           removeLog
-            ? 'beginner_rf-history-remove-error'
-            : 'beginner_rf-history-load-error'
+            ? 'diagnostics_rf-history-remove-error'
+            : 'diagnostics_rf-history-load-error'
         );
       }, 8000);
       pending.current = { id, timer, removal: removeLog };
@@ -155,8 +155,8 @@ export function useRfHistory(
       if (response.error) {
         setError(
           active.removal
-            ? 'beginner_rf-history-remove-error'
-            : 'beginner_rf-history-load-error'
+            ? 'diagnostics_rf-history-remove-error'
+            : 'diagnostics_rf-history-load-error'
         );
         return;
       }
@@ -265,7 +265,7 @@ export function RfPairNotice({
       role="status"
       className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-3 py-2 text-sm ${colors[status]}`}
     >
-      <strong>{l10n.getString('beginner_rf-pair-record-' + message)}</strong>
+      <strong>{l10n.getString('diagnostics_rf-pair-record-' + message)}</strong>
       {when && Number.isFinite(when.getTime()) && (
         <time
           className="text-xs text-background-20"
@@ -288,7 +288,7 @@ export function RfPairNotice({
           className="ml-auto shrink-0 text-background-10 underline underline-offset-2"
           onClick={() => showHistory(logId)}
         >
-          {l10n.getString('beginner_rf-pair-record-view')}
+          {l10n.getString('diagnostics_rf-pair-record-view')}
         </button>
       )}
     </div>
@@ -321,7 +321,7 @@ export function RfReviewControls({
           role="status"
           className={`text-sm font-semibold ${review === 'accepted' ? 'text-emerald-300' : review === 'pending' ? 'text-amber-200' : 'text-background-30'}`}
         >
-          {l10n.getString('beginner_rf-review-' + review)}
+          {l10n.getString('diagnostics_rf-review-' + review)}
         </span>
         {(['accepted', 'excluded'] as const)
           .filter((value) => value !== review)
@@ -333,7 +333,7 @@ export function RfReviewControls({
               className={`rounded-md px-3 py-1.5 text-sm font-semibold disabled:opacity-50 ${value === 'accepted' && review === 'pending' ? 'bg-accent-background-30 hover:bg-accent-background-20' : 'bg-background-60 hover:bg-background-50'}`}
               onClick={() => history.review(id, value)}
             >
-              {l10n.getString('beginner_rf-review-mark-' + value)}
+              {l10n.getString('diagnostics_rf-review-mark-' + value)}
             </button>
           ))}
         {review !== 'pending' && (
@@ -343,18 +343,18 @@ export function RfReviewControls({
             className="px-1 text-sm text-background-20 hover:underline"
             onClick={() => history.review(id, 'pending')}
           >
-            {l10n.getString('beginner_rf-review-reset')}
+            {l10n.getString('diagnostics_rf-review-reset')}
           </button>
         )}
       </div>
       {!compact && (
         <span className="text-sm text-background-20">
-          {l10n.getString('beginner_rf-review-help')}
+          {l10n.getString('diagnostics_rf-review-help')}
         </span>
       )}
       {history.reviewError === id && (
         <span role="alert" className="text-sm text-red-300">
-          {l10n.getString('beginner_rf-review-error')}
+          {l10n.getString('diagnostics_rf-review-error')}
         </span>
       )}
     </div>
@@ -376,7 +376,7 @@ export function RfTestHistory({
     dateStyle: 'short',
     timeStyle: 'medium',
   });
-  const missingSerial = l10n.getString('beginner_rf-history-unknown-serial');
+  const missingSerial = l10n.getString('diagnostics_rf-history-unknown-serial');
 
   return (
     <details
@@ -385,7 +385,7 @@ export function RfTestHistory({
       className="rounded-lg bg-background-70 px-3 py-2.5"
     >
       <summary className="cursor-pointer text-standard-bold">
-        {l10n.getString('beginner_rf-history-title')}
+        {l10n.getString('diagnostics_rf-history-title')}
         {rows.length > 0 && (
           <span className="ml-2 text-sm font-medium text-background-20">
             {rows.length}
@@ -396,14 +396,14 @@ export function RfTestHistory({
         {!error && (
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm text-background-20">
-              {l10n.getString('beginner_rf-review-help')}
+              {l10n.getString('diagnostics_rf-review-help')}
             </p>
             <Button
               variant="quaternary"
               className="shrink-0"
               disabled={!isConnected || busy}
               onClick={() => request()}
-              id="beginner_rf-history-refresh"
+              id="diagnostics_rf-history-refresh"
             />
           </div>
         )}
@@ -414,7 +414,7 @@ export function RfTestHistory({
               variant="quaternary"
               disabled={!isConnected || busy}
               onClick={() => request()}
-              id="beginner_rf-history-refresh"
+              id="diagnostics_rf-history-refresh"
             />
           </div>
         )}
@@ -423,8 +423,8 @@ export function RfTestHistory({
             color="secondary"
             id={
               history.loading
-                ? 'beginner_rf-history-loading'
-                : 'beginner_rf-history-empty'
+                ? 'diagnostics_rf-history-loading'
+                : 'diagnostics_rf-history-empty'
             }
           />
         )}
@@ -470,7 +470,9 @@ export function RfTestHistory({
                         {stage && <span>{l10n.getString(stage)}</span>}
                         {overall && row.signal && (
                           <span className="flex flex-wrap items-center gap-1.5">
-                            {l10n.getString('beginner_rf-evaluation-overall')}
+                            {l10n.getString(
+                              'diagnostics_rf-evaluation-overall'
+                            )}
                             <RfOverallBadge
                               grade={overall}
                               signal={row.signal}
@@ -505,8 +507,8 @@ export function RfTestHistory({
                           }
                           id={
                             showing
-                              ? 'beginner_rf-history-hide-results'
-                              : 'beginner_rf-history-show-results'
+                              ? 'diagnostics_rf-history-hide-results'
+                              : 'diagnostics_rf-history-show-results'
                           }
                         />
                       )}
@@ -514,7 +516,7 @@ export function RfTestHistory({
                         variant="secondary"
                         disabled={!isConnected || busy}
                         onClick={() => request(logId)}
-                        id="beginner_rf-history-remove"
+                        id="diagnostics_rf-history-remove"
                       />
                     </div>
                   </div>
@@ -522,13 +524,13 @@ export function RfTestHistory({
                   {reviewable && !row.review && (
                     <Typography
                       color="secondary"
-                      id="beginner_rf-review-invalid"
+                      id="diagnostics_rf-review-invalid"
                     />
                   )}
                   {reviewable && results.length === 0 && (
                     <Typography
                       color="secondary"
-                      id="beginner_rf-history-no-placements"
+                      id="diagnostics_rf-history-no-placements"
                     />
                   )}
                   {showing && reviewable && results.length > 0 && (

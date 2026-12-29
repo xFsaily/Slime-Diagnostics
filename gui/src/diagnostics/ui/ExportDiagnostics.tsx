@@ -26,26 +26,31 @@ export function ExportDiagnostics() {
         variant="secondary"
         disabled={busy}
         onClick={() => void save()}
-        id={busy ? 'beginner_debug-exporting' : 'beginner_debug-export'}
+        id={busy ? 'diagnostics_debug-exporting' : 'diagnostics_debug-export'}
       />
       <div
         role="status"
         className="max-w-full text-xs [overflow-wrap:anywhere]"
       >
         {result === null ? (
-          <Typography color="text-status-warning" id="beginner_debug-failed" />
+          <Typography
+            color="text-status-warning"
+            id="diagnostics_debug-failed"
+          />
         ) : result ? (
           <Typography
             color={
               result.partial ? 'text-status-warning' : 'text-status-success'
             }
             id={
-              result.partial ? 'beginner_debug-partial' : 'beginner_debug-saved'
+              result.partial
+                ? 'diagnostics_debug-partial'
+                : 'diagnostics_debug-saved'
             }
             vars={{ name: result.name }}
           />
         ) : (
-          <Typography color="secondary" id="beginner_debug-hint" />
+          <Typography color="secondary" id="diagnostics_debug-hint" />
         )}
       </div>
     </div>

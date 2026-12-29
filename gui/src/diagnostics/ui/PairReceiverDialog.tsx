@@ -39,50 +39,50 @@ function readPairInfo(info: SmolPairResponseT['trackerInfo'] | undefined) {
 const steps = {
   [SmolPairStage.CHECKING]: {
     progress: 10,
-    id: 'beginner_pair-checking',
+    id: 'diagnostics_pair-checking',
   },
   [SmolPairStage.CHECKING_CHANNEL]: {
     progress: 20,
-    id: 'beginner_pair-checking-channel',
+    id: 'diagnostics_pair-checking-channel',
   },
   [SmolPairStage.REGISTERING]: {
     progress: 35,
-    id: 'beginner_pair-registering',
+    id: 'diagnostics_pair-registering',
   },
   [SmolPairStage.WRITING]: {
     progress: 50,
-    id: 'beginner_pair-writing',
+    id: 'diagnostics_pair-writing',
   },
   [SmolPairStage.SYNCING_CHANNEL]: {
     progress: 65,
-    id: 'beginner_pair-syncing-channel',
+    id: 'diagnostics_pair-syncing-channel',
   },
   [SmolPairStage.VERIFYING]: {
     progress: 80,
-    id: 'beginner_pair-verifying',
+    id: 'diagnostics_pair-verifying',
   },
   [SmolPairStage.WAITING_FOR_POSE]: {
     progress: 90,
-    id: 'beginner_pair-waiting',
+    id: 'diagnostics_pair-waiting',
   },
 };
 
 const messages: Partial<Record<SmolPairStatus, string>> = {
-  [SmolPairStatus.INVALID_SELECTION]: 'beginner_pair-device-changed',
-  [SmolPairStatus.DEVICE_CHANGED]: 'beginner_pair-device-changed',
-  [SmolPairStatus.PORT_BUSY]: 'beginner_pair-port-busy',
-  [SmolPairStatus.TRACKER_NO_REPLY]: 'beginner_pair-no-reply',
-  [SmolPairStatus.RECEIVER_NO_REPLY]: 'beginner_pair-no-reply',
-  [SmolPairStatus.UNSUPPORTED]: 'beginner_pair-unsupported',
-  [SmolPairStatus.RECEIVER_FULL]: 'beginner_pair-receiver-full',
-  [SmolPairStatus.RECEIVER_REJECTED]: 'beginner_pair-receiver-rejected',
-  [SmolPairStatus.TRACKER_UNCONFIRMED]: 'beginner_pair-tracker-unconfirmed',
-  [SmolPairStatus.NO_WIRELESS_DATA]: 'beginner_pair-advice-unmeasured',
-  [SmolPairStatus.CHANNEL_UNSUPPORTED]: 'beginner_pair-channel-unsupported',
-  [SmolPairStatus.CHANNEL_MISMATCH]: 'beginner_pair-channel-mismatch',
-  [SmolPairStatus.CONNECTED]: 'beginner_pair-complete',
+  [SmolPairStatus.INVALID_SELECTION]: 'diagnostics_pair-device-changed',
+  [SmolPairStatus.DEVICE_CHANGED]: 'diagnostics_pair-device-changed',
+  [SmolPairStatus.PORT_BUSY]: 'diagnostics_pair-port-busy',
+  [SmolPairStatus.TRACKER_NO_REPLY]: 'diagnostics_pair-no-reply',
+  [SmolPairStatus.RECEIVER_NO_REPLY]: 'diagnostics_pair-no-reply',
+  [SmolPairStatus.UNSUPPORTED]: 'diagnostics_pair-unsupported',
+  [SmolPairStatus.RECEIVER_FULL]: 'diagnostics_pair-receiver-full',
+  [SmolPairStatus.RECEIVER_REJECTED]: 'diagnostics_pair-receiver-rejected',
+  [SmolPairStatus.TRACKER_UNCONFIRMED]: 'diagnostics_pair-tracker-unconfirmed',
+  [SmolPairStatus.NO_WIRELESS_DATA]: 'diagnostics_pair-advice-unmeasured',
+  [SmolPairStatus.CHANNEL_UNSUPPORTED]: 'diagnostics_pair-channel-unsupported',
+  [SmolPairStatus.CHANNEL_MISMATCH]: 'diagnostics_pair-channel-mismatch',
+  [SmolPairStatus.CONNECTED]: 'diagnostics_pair-complete',
   // Older servers only confirm the serial readback.
-  [SmolPairStatus.SUCCESS]: 'beginner_pair-saved',
+  [SmolPairStatus.SUCCESS]: 'diagnostics_pair-saved',
 };
 
 function WaitingForPose({ missingImu }: { missingImu: boolean }) {
@@ -96,7 +96,11 @@ function WaitingForPose({ missingImu }: { missingImu: boolean }) {
   }, []);
   return (
     <Typography
-      id={missingImu ? 'beginner_pair-no-imu-waiting' : 'beginner_pair-waiting'}
+      id={
+        missingImu
+          ? 'diagnostics_pair-no-imu-waiting'
+          : 'diagnostics_pair-waiting'
+      }
       vars={{ seconds }}
     />
   );
@@ -109,7 +113,7 @@ function CurrentReceiver({ state, receiver, otherSource }: CurrentPairing) {
       device.customName,
       device.port,
       device.hardwareId &&
-        l10n.getString('beginner_pair-current-id', {
+        l10n.getString('diagnostics_pair-current-id', {
           hardwareId: device.hardwareId,
         }),
     ]
@@ -119,7 +123,7 @@ function CurrentReceiver({ state, receiver, otherSource }: CurrentPairing) {
     <div className="mt-1 flex flex-col gap-1 rounded-lg bg-background-70 px-3 py-2 text-sm [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="font-semibold">
-          {l10n.getString('beginner_pair-current')}
+          {l10n.getString('diagnostics_pair-current')}
         </span>
         {receiver ? (
           <>
@@ -133,8 +137,8 @@ function CurrentReceiver({ state, receiver, otherSource }: CurrentPairing) {
             >
               {l10n.getString(
                 state === 'connected'
-                  ? 'beginner_pair-current-connected'
-                  : 'beginner_pair-current-saved'
+                  ? 'diagnostics_pair-current-connected'
+                  : 'diagnostics_pair-current-saved'
               )}
             </span>
           </>
@@ -142,15 +146,15 @@ function CurrentReceiver({ state, receiver, otherSource }: CurrentPairing) {
           <span className="text-background-20">
             {l10n.getString(
               state === 'unpaired'
-                ? 'beginner_pair-card-unpaired'
-                : 'beginner_pair-card-unknown'
+                ? 'diagnostics_pair-card-unpaired'
+                : 'diagnostics_pair-card-unknown'
             )}
           </span>
         )}
       </div>
       {otherSource && (
         <span className="text-status-warning">
-          {l10n.getString('beginner_pair-current-source')}{' '}
+          {l10n.getString('diagnostics_pair-current-source')}{' '}
           {describe(otherSource)}
         </span>
       )}
@@ -206,9 +210,9 @@ export function PairReceiverDialog({
     title,
   } = pairingView(response, trackerInfo?.imu, timedOut, step?.progress ?? 0);
   const result = timedOut
-    ? 'beginner_pair-timeout'
+    ? 'diagnostics_pair-timeout'
     : status !== undefined && !working
-      ? (messages[status] ?? 'beginner_pair-failed')
+      ? (messages[status] ?? 'diagnostics_pair-failed')
       : null;
   const showChannels =
     response &&
@@ -216,13 +220,13 @@ export function PairReceiverDialog({
     status !== SmolPairStatus.ERROR;
   const trackerChannel = response?.trackerChannel ?? -1;
   const receiverChannel = response?.receiverChannel ?? -1;
-  const unknown = l10n.getString('beginner_pair-unknown');
+  const unknown = l10n.getString('diagnostics_pair-unknown');
   const channelChanged =
     originalChannel >= 0 &&
     trackerChannel >= 0 &&
     originalChannel !== trackerChannel;
   const pendingHardwareId = l10n.getString(
-    'beginner_usb-card-hardware-id-pending'
+    'diagnostics_usb-card-hardware-id-pending'
   );
 
   useDiagnosticPacket<SmolPairResponseT>(
@@ -310,18 +314,18 @@ export function PairReceiverDialog({
       isOpen={open}
       closeable={!working}
       onRequestClose={onClose}
-      contentLabel={l10n.getString('beginner_pair-title')}
+      contentLabel={l10n.getString('diagnostics_pair-title')}
       appendClasses="max-h-[90dvh] w-[min(34rem,calc(100%-1rem))] overflow-y-auto"
     >
       <div className="flex min-w-0 flex-col gap-4">
         <header className="flex flex-col gap-1">
-          <Typography variant="section-title" id="beginner_pair-title" />
+          <Typography variant="section-title" id="diagnostics_pair-title" />
           {tracker.customName && (
             <Typography bold>{tracker.customName}</Typography>
           )}
           <Typography
             color="secondary"
-            id="beginner_pair-tracker"
+            id="diagnostics_pair-tracker"
             vars={{
               port: tracker.port,
               hardwareId: tracker.hardwareId ?? pendingHardwareId,
@@ -330,7 +334,7 @@ export function PairReceiverDialog({
           <CurrentReceiver {...current} />
         </header>
         <label className="flex flex-col gap-2">
-          <Typography bold id="beginner_pair-select" />
+          <Typography bold id="diagnostics_pair-select" />
           <select
             className="w-full rounded-lg bg-background-70 px-3 py-2 text-background-10 disabled:opacity-60"
             value={selected ? receiverKey(selected) : ''}
@@ -345,12 +349,12 @@ export function PairReceiverDialog({
             }}
           >
             <option value="" disabled>
-              {l10n.getString('beginner_pair-select-placeholder')}
+              {l10n.getString('diagnostics_pair-select-placeholder')}
             </option>
             {receivers.map((receiver) => (
               <option key={receiverKey(receiver)} value={receiverKey(receiver)}>
                 {receiver.customName && receiver.customName + ' · '}
-                {l10n.getString('beginner_pair-receiver-option', {
+                {l10n.getString('diagnostics_pair-receiver-option', {
                   port: receiver.port,
                   hardwareId: receiver.hardwareId ?? pendingHardwareId,
                 })}
@@ -359,10 +363,10 @@ export function PairReceiverDialog({
           </select>
         </label>
         {!receivers.length && (
-          <Typography color="secondary" id="beginner_pair-no-receivers" />
+          <Typography color="secondary" id="diagnostics_pair-no-receivers" />
         )}
         {selected && !step && (
-          <Typography color="secondary" id="beginner_pair-replace" />
+          <Typography color="secondary" id="diagnostics_pair-replace" />
         )}
         {step && (
           <div
@@ -379,7 +383,7 @@ export function PairReceiverDialog({
             </div>
             <div
               role="progressbar"
-              aria-label={l10n.getString('beginner_pair-progress')}
+              aria-label={l10n.getString('diagnostics_pair-progress')}
               aria-valuenow={progress}
               aria-valuetext={l10n.getString(
                 working && !waiting ? step.id : title
@@ -401,11 +405,11 @@ export function PairReceiverDialog({
               response &&
               (savedWithoutImu ? (
                 <div className="flex flex-col gap-2">
-                  <Typography bold id="beginner_pair-no-imu-board" />
-                  <Typography id="beginner_pair-no-imu-verify" />
+                  <Typography bold id="diagnostics_pair-no-imu-board" />
+                  <Typography id="diagnostics_pair-no-imu-verify" />
                   <Typography
                     color="secondary"
-                    id="beginner_pair-no-imu-check"
+                    id="diagnostics_pair-no-imu-check"
                   />
                 </div>
               ) : succeeded ? (
@@ -436,7 +440,7 @@ export function PairReceiverDialog({
                 className="text-sm text-background-20"
               >
                 <summary className="cursor-pointer font-medium">
-                  {l10n.getString('beginner_pair-details')}
+                  {l10n.getString('diagnostics_pair-details')}
                 </summary>
                 <div className="mt-2 flex flex-col gap-2 [overflow-wrap:anywhere]">
                   {showChannels && (
@@ -445,7 +449,7 @@ export function PairReceiverDialog({
                         <div className="rounded-md bg-background-80 px-3 py-2">
                           <Typography
                             color="secondary"
-                            id="beginner_pair-tracker-channel"
+                            id="diagnostics_pair-tracker-channel"
                           />
                           <Typography bold>
                             {channelChanged && `${originalChannel} → `}
@@ -457,7 +461,7 @@ export function PairReceiverDialog({
                         <div className="rounded-md bg-background-80 px-3 py-2">
                           <Typography
                             color="secondary"
-                            id="beginner_pair-receiver-channel"
+                            id="diagnostics_pair-receiver-channel"
                           />
                           <Typography bold>
                             {receiverChannel >= 0
@@ -469,20 +473,20 @@ export function PairReceiverDialog({
                       {(trackerChannel < 0 || receiverChannel < 0) && (
                         <Typography
                           color="text-status-warning"
-                          id="beginner_pair-channel-unknown"
+                          id="diagnostics_pair-channel-unknown"
                         />
                       )}
                     </>
                   )}
                   {trackerInfo?.firmware && (
                     <Typography
-                      id="beginner_pair-tracker-version"
+                      id="diagnostics_pair-tracker-version"
                       vars={{ version: trackerInfo.firmware }}
                     />
                   )}
                   {receiverInfo?.firmware && (
                     <Typography
-                      id="beginner_pair-receiver-version"
+                      id="diagnostics_pair-receiver-version"
                       vars={{ version: receiverInfo.firmware }}
                     />
                   )}
@@ -508,7 +512,7 @@ export function PairReceiverDialog({
               !isConnected
             }
             onClick={start}
-            id="beginner_pair-start"
+            id="diagnostics_pair-start"
           />
         </div>
       </div>

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const project = fileURLToPath(new URL('../../', import.meta.url));
 const { version } = JSON.parse(readFileSync(join(project, 'gui/package.json'), 'utf8'));
 if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Expected a three-part version');
-const staging = join(project, 'build', 'beginner', 'windows-installer');
+const staging = join(project, 'build', 'diagnostics', 'windows-installer');
 const application = join(staging, 'artifacts', 'win-unpacked');
 const wix = join(staging, 'wix');
 const output = join(staging, 'final');
@@ -144,7 +144,7 @@ run('candle', [
   '-dLicenseFile=' + licenseFile,
   '-out',
   output + sep,
-  join(installerSource, 'windows-beginner.wxs'),
+  join(installerSource, 'windows-diagnostics.wxs'),
   payloadSource,
 ]);
 
@@ -160,7 +160,7 @@ run('light', [
   ...validation,
   '-out',
   installer,
-  join(output, 'windows-beginner.wixobj'),
+  join(output, 'windows-diagnostics.wixobj'),
   join(output, 'payload.wixobj'),
 ]);
 console.log(installer);

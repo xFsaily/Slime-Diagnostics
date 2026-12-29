@@ -21,8 +21,8 @@ GUI = ROOT / "gui"
 BUILD = ROOT / "build"
 TOOLS = BUILD / "tools"
 CACHE = BUILD / "cache"
-STAGING = BUILD / "beginner" / "windows-installer"
-JRE = BUILD / "beginner" / "jre"
+STAGING = BUILD / "diagnostics" / "windows-installer"
+JRE = BUILD / "diagnostics" / "jre"
 DRIVER = "slimevr-openvr-driver-win64"
 LOCK = json.loads(Path(__file__).with_name("windows-tools.json").read_text("utf-8"))
 
@@ -103,7 +103,7 @@ def prepare_java():
             shutil.copytree(source, copy)
             copy.rename(JRE)
     if sha256(source / "release") != sha256(JRE / "release"):
-        raise RuntimeError("Different staged JRE. Move build/beginner/jre aside and try again.")
+        raise RuntimeError("Different staged JRE. Move build/diagnostics/jre aside and try again.")
     run(jdk / "bin/javac.exe", "-version")
     run(JRE / "bin/java.exe", "-version")
 
@@ -277,7 +277,7 @@ def desktop():
     for key in ("CSC_LINK", "WIN_CSC_LINK", "CSC_KEY_PASSWORD", "WIN_CSC_KEY_PASSWORD"):
         os.environ.pop(key, None)
     run(tool("node") / "node.exe", "node_modules/electron-builder/cli.js",
-        "--config", "electron-builder.beginner.yml", "--win", "dir", "--x64",
+        "--config", "electron-builder.diagnostics.yml", "--win", "dir", "--x64",
         "--publish", "never", "-c.electronDist=" + str(runtime), cwd=GUI)
     app = STAGING / "artifacts/win-unpacked"
     for n in ("Slime Diagnostics.exe", "resources/app.asar", "resources/jre/bin/java.exe",
@@ -296,7 +296,9 @@ def desktop():
     steamvr_driver(app / "resources")
     verify_asset_notices(app)
     verify_software_notices(app)
-    for src, rel in [(ROOT / "server/desktop/build/libs/slimevr.jar", "slimevr.jar"),
+    for src, rel in [(GUI / "dev/diagnostics-usb.ps1", "diagnostics/diagnostics-usb.ps1"),
+                     (GUI / "dev/diagnostics-uf2.ps1", "diagnostics/diagnostics-uf2.ps1"),
+                     (ROOT / "server/desktop/build/libs/slimevr.jar", "slimevr.jar"),
                      (BUILD / "native/Release/SlimeVR-Bindings-Provider.exe", "SlimeVR-Bindings-Provider.exe"),
                      (BUILD / "native/openvr_api.dll", "openvr_api.dll")]:
         if sha256(src) != sha256(app / "resources" / rel):

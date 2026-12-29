@@ -176,7 +176,7 @@ def generate(candidate=False):
     check_inventory(reviewed, current)
     OUT.mkdir(exist_ok=True, parents=True)
     for filename, value in (("inventory.json", serialized), ("NOTICES.txt", notices),
-                            ("README.md", text(ROOT / "SOFTWARE.md") + "\n")):
+                            ("README.md", text(ROOT / "docs/licenses/SOFTWARE.md") + "\n")):
         (OUT / filename).write_bytes(value.encode())
     print("Software notices verified:", len(current["java"]), "JVM,",
           len(current["npm"]), "npm,", len(current["supplements"]), "supplemental texts")

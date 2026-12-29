@@ -108,7 +108,9 @@ export function SmolDeviceNameDialog({
   }
 
   const title = l10n.getString(
-    receiver ? 'beginner_usb-rename-receiver' : 'beginner_usb-rename-tracker'
+    receiver
+      ? 'diagnostics_usb-rename-receiver'
+      : 'diagnostics_usb-rename-tracker'
   );
   return (
     <BaseModal
@@ -135,13 +137,13 @@ export function SmolDeviceNameDialog({
             color="secondary"
             id={
               receiver
-                ? 'beginner_usb-rename-receiver-reset-help'
-                : 'beginner_usb-rename-reset-help'
+                ? 'diagnostics_usb-rename-receiver-reset-help'
+                : 'diagnostics_usb-rename-reset-help'
             }
           />
           <Typography
             color={tooLong ? 'text-status-warning' : 'secondary'}
-            id="beginner_usb-rename-length"
+            id="diagnostics_usb-rename-length"
             vars={{ length: nameLength, limit: maxSmolNameLength }}
           />
         </div>
@@ -149,7 +151,7 @@ export function SmolDeviceNameDialog({
           <div role="alert">
             <Typography
               color="text-status-warning"
-              id="beginner_usb-rename-failed"
+              id="diagnostics_usb-rename-failed"
             />
           </div>
         )}
@@ -158,14 +160,14 @@ export function SmolDeviceNameDialog({
             variant="secondary"
             onClick={onClose}
             disabled={saving}
-            id="beginner_usb-rename-cancel"
+            id="diagnostics_usb-rename-cancel"
           />
           <Button
             type="submit"
             variant="primary"
             disabled={saving || !isConnected || tooLong}
             loading={saving}
-            id="beginner_usb-rename-save"
+            id="diagnostics_usb-rename-save"
           />
         </div>
       </form>

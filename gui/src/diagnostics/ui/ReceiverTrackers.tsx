@@ -16,7 +16,7 @@ export function ReceiverTrackers({
   ) => string | undefined;
 }) {
   const { l10n } = useLocalization();
-  const title = l10n.getString('beginner_usb-receiver-trackers');
+  const title = l10n.getString('diagnostics_usb-receiver-trackers');
   return (
     <section className="min-w-0 rounded-lg bg-background-70 p-3">
       <Typography bold>{title}</Typography>
@@ -24,10 +24,10 @@ export function ReceiverTrackers({
         <div className="mt-2 text-sm text-background-20">
           {l10n.getString(
             pairings
-              ? 'beginner_usb-fw-no-paired-devices'
+              ? 'diagnostics_usb-fw-no-paired-devices'
               : pending
-                ? 'beginner_usb-receiver-reading'
-                : 'beginner_usb-receiver-unavailable'
+                ? 'diagnostics_usb-receiver-reading'
+                : 'diagnostics_usb-receiver-unavailable'
           )}
         </div>
       ) : (
@@ -45,10 +45,10 @@ export function ReceiverTrackers({
                   {l10n.getString('tracker-infos-hardware_identifier')}
                 </th>
                 <th className="pb-1.5 font-medium">
-                  {l10n.getString('beginner_usb-receiver-status')}
+                  {l10n.getString('diagnostics_usb-receiver-status')}
                 </th>
                 <th className="pb-1.5 pl-2 text-right font-medium">
-                  {l10n.getString('beginner_usb-receiver-signal')}
+                  {l10n.getString('diagnostics_usb-receiver-signal')}
                 </th>
                 <th className="pb-1.5 pl-2 text-right font-medium">
                   {l10n.getString('tracker-table-column-battery')}
@@ -93,10 +93,10 @@ export function ReceiverTrackers({
                         />
                         {l10n.getString(
                           live
-                            ? 'beginner_usb-receiver-online'
+                            ? 'diagnostics_usb-receiver-online'
                             : pairings.onlineCount === undefined
-                              ? 'beginner_usb-receiver-unknown'
-                              : 'beginner_usb-receiver-offline'
+                              ? 'diagnostics_usb-receiver-unknown'
+                              : 'diagnostics_usb-receiver-offline'
                         )}
                       </span>
                     </td>

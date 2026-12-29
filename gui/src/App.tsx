@@ -55,7 +55,7 @@ import { StayAlignedSetup } from './components/onboarding/pages/stay-aligned/Sta
 import { TrackingChecklistProvider } from './components/tracking-checklist/TrackingChecklistProvider';
 import { HomeScreenSettings } from './components/settings/pages/HomeScreenSettings';
 import { ChecklistPage } from './components/tracking-checklist/TrackingChecklist';
-import { BeginnerUsbPage, TrackerLogSettings } from './diagnostics/entry';
+import { DiagnosticsPage, TrackerLogSettings } from './diagnostics/entry';
 import { QuizSlimeSetQuestion } from './components/onboarding/pages/quiz/SlimeSetQuestion';
 import { QuizUsageQuestion } from './components/onboarding/pages/quiz/UsageQuestion';
 import { QuizRuntimeQuestion } from './components/onboarding/pages/quiz/RuntimeQuestion';
@@ -115,7 +115,7 @@ function Layout() {
             path={diagnosticRoutes.devices}
             element={
               <MainLayout isMobile={isMobile}>
-                <BeginnerUsbPage />
+                <DiagnosticsPage />
               </MainLayout>
             }
           />
@@ -297,7 +297,7 @@ function AppContent({ connected }: { connected: boolean }) {
   const { pathname } = useLocation();
   const { usbOnly } = diagnosticLaunch(window.location.search);
   if (usbOnly && pathname === diagnosticRoutes.devices)
-    return <BeginnerUsbPage />;
+    return <DiagnosticsPage />;
   if (connected) return <Layout />;
   return <ConnectionLost />;
 }

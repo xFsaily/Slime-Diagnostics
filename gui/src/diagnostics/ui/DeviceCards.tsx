@@ -84,12 +84,12 @@ function DeviceCardList({
     const isReceiver = isSmolReceiverCard(device);
     const deviceName = device.customName ?? device.defaultTrackerName;
     const { battery, charging, rssi } = device.wireless ?? {};
-    const reading = device.firmwareStatus === 'beginner_usb-auto-reading';
-    const busy = device.firmwareStatus === 'beginner_usb-auto-busy';
+    const reading = device.firmwareStatus === 'diagnostics_usb-auto-reading';
+    const busy = device.firmwareStatus === 'diagnostics_usb-auto-busy';
     const showPortStatus = reading || busy;
     const receiverSummary =
       device.type === SerialDeviceType.HID_RECEIVER
-        ? l10n.getString('beginner_usb-receiver-counts', {
+        ? l10n.getString('diagnostics_usb-receiver-counts', {
             paired: device.pairings?.rows.length ?? '—',
             online: device.pairings?.onlineCount ?? '—',
           })
@@ -101,10 +101,10 @@ function DeviceCardList({
     const canRename = !!onRename && !!device.hardwareId;
     const renameLabel = l10n.getString(
       !canRename
-        ? 'beginner_usb-rename-waiting'
+        ? 'diagnostics_usb-rename-waiting'
         : isReceiver
-          ? 'beginner_usb-rename-receiver'
-          : 'beginner_usb-rename-tracker'
+          ? 'diagnostics_usb-rename-receiver'
+          : 'diagnostics_usb-rename-tracker'
     );
     return (
       <li
@@ -124,9 +124,9 @@ function DeviceCardList({
           <button
             type="button"
             aria-expanded={active}
-            aria-controls={active ? 'beginner-usb-device-details' : undefined}
+            aria-controls={active ? 'diagnostics-device-details' : undefined}
             aria-label={
-              l10n.getString('beginner_usb-card-open-details', {
+              l10n.getString('diagnostics_usb-card-open-details', {
                 name:
                   deviceName && !device.wireless
                     ? `${title} · ${deviceName}`
@@ -149,8 +149,8 @@ function DeviceCardList({
               >
                 {l10n.getString(
                   device.wireless
-                    ? 'beginner_usb-wireless'
-                    : 'beginner_usb-wired'
+                    ? 'diagnostics_usb-wireless'
+                    : 'diagnostics_usb-wired'
                 )}
               </span>
               <span
@@ -182,7 +182,7 @@ function DeviceCardList({
                     <span
                       className="inline-flex items-center gap-1 whitespace-nowrap"
                       aria-label={
-                        l10n.getString('beginner_usb-receiver-signal') +
+                        l10n.getString('diagnostics_usb-receiver-signal') +
                         ' ' +
                         rssi +
                         ' dBm'
@@ -206,13 +206,13 @@ function DeviceCardList({
                         className="size-3 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin"
                       />
                       <span className="sr-only">
-                        {l10n.getString('beginner_usb-auto-reading')}
+                        {l10n.getString('diagnostics_usb-auto-reading')}
                       </span>
                     </>
                   )}
                   {busy && (
                     <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-950">
-                      {l10n.getString('beginner_usb-port-in-use')}
+                      {l10n.getString('diagnostics_usb-port-in-use')}
                     </span>
                   )}
                 </span>
@@ -248,7 +248,7 @@ function DeviceCardList({
                     ? '--'
                     : l10n.getString(
                         device.firmwareStatus ??
-                          'beginner_usb-card-hardware-id-pending'
+                          'diagnostics_usb-card-hardware-id-pending'
                       )}
                 </span>
               )}

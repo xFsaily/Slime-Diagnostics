@@ -110,18 +110,18 @@ async function readDeviceFirmware(port: string): Promise<FirmwareInfo | null> {
   return null;
 }
 
-export function BeginnerUsbPage() {
+export function DiagnosticsPage() {
   const connected = useHostConnected();
   return (
     <TestDebugBoundary area="page">
       <DiagnosticProvider isConnected={connected}>
-        <BeginnerUsbContent />
+        <DiagnosticsContent />
       </DiagnosticProvider>
     </TestDebugBoundary>
   );
 }
 
-function BeginnerUsbContent() {
+function DiagnosticsContent() {
   const { l10n } = useLocalization();
   const { currentLocales } = useLocaleConfig();
   const usbArrivalFormat = new Intl.DateTimeFormat(currentLocales, {
@@ -694,13 +694,13 @@ function BeginnerUsbContent() {
               : lastRead;
           const firmwareStatus =
             read === 'reading'
-              ? 'beginner_usb-auto-reading'
+              ? 'diagnostics_usb-auto-reading'
               : read?.portBusy
-                ? 'beginner_usb-auto-busy'
+                ? 'diagnostics_usb-auto-busy'
                 : read?.fields
-                  ? 'beginner_usb-firmware-id-unavailable'
+                  ? 'diagnostics_usb-firmware-id-unavailable'
                   : read
-                    ? 'beginner_usb-auto-no-reply'
+                    ? 'diagnostics_usb-auto-no-reply'
                     : undefined;
           const serial = device.usbSerialNumber?.toUpperCase();
           const hardwareId = serial
@@ -900,7 +900,7 @@ function BeginnerUsbContent() {
         groupOrder: 2,
         receiverCustomName,
         receiverHardwareId: hardwareId,
-        label: l10n.getString('beginner_pair-card-connected', { receiver }),
+        label: l10n.getString('diagnostics_pair-card-connected', { receiver }),
         receiverName: receiver,
         connected: true,
       };
@@ -916,7 +916,7 @@ function BeginnerUsbContent() {
         groupOrder: 2,
         receiverCustomName,
         receiverHardwareId: saved.receiverAddress,
-        label: l10n.getString('beginner_pair-card-saved', {
+        label: l10n.getString('diagnostics_pair-card-saved', {
           receiver: receiverCustomName ?? saved.receiverAddress,
         }),
         connected: false,
@@ -926,13 +926,13 @@ function BeginnerUsbContent() {
       return {
         groupKey: 'unpaired',
         groupOrder: 1,
-        label: l10n.getString('beginner_pair-card-unpaired'),
+        label: l10n.getString('diagnostics_pair-card-unpaired'),
         connected: false,
       };
     }
     return {
       ...pendingReceiver,
-      label: l10n.getString('beginner_pair-card-unknown'),
+      label: l10n.getString('diagnostics_pair-card-unknown'),
     };
   };
   const receiverStatuses = new Map(
@@ -962,12 +962,12 @@ function BeginnerUsbContent() {
   const poseTracker = live?.hasPose ? live.tracker : undefined;
   const poseWaitingLabel =
     !isConnected || usbOnly
-      ? 'beginner_usb-pose-server'
+      ? 'diagnostics_usb-pose-server'
       : posePairing?.receiverAddress === ''
-        ? 'beginner_usb-pose-unpaired'
+        ? 'diagnostics_usb-pose-unpaired'
         : !selectedDevice?.hardwareId
-          ? 'beginner_usb-pose-identify'
-          : 'beginner_usb-pose-waiting';
+          ? 'diagnostics_usb-pose-identify'
+          : 'diagnostics_usb-pose-waiting';
   const isSmolReceiver =
     selectedDevice?.type === SerialDeviceType.HID_RECEIVER &&
     (!selectedDevice.usbId || selectedDevice.usbId === '1209:7690');
@@ -991,10 +991,10 @@ function BeginnerUsbContent() {
           d.customName ||
           d.defaultTrackerName ||
           (receiver
-            ? l10n.getString('beginner_usb-device-receiver')
+            ? l10n.getString('diagnostics_usb-device-receiver')
             : d.usbProductName ||
               d.description ||
-              l10n.getString('beginner_usb-device-tracker')),
+              l10n.getString('diagnostics_usb-device-tracker')),
         hardwareId: d.hardwareId,
         receiver,
       },
@@ -1106,8 +1106,8 @@ function BeginnerUsbContent() {
   const firmwareRows: DeviceInfoRow[] =
     isTracker || isSmolReceiver
       ? [
-          ['beginner_usb-firmware-build-date', firmwareBuildDate],
-          ['beginner_usb-firmware-version', firmwareVersion],
+          ['diagnostics_usb-firmware-build-date', firmwareBuildDate],
+          ['diagnostics_usb-firmware-version', firmwareVersion],
         ]
       : [];
   const selectedFlashDevice = flashDevices.find(
@@ -1123,21 +1123,21 @@ function BeginnerUsbContent() {
     });
   const driverStatus =
     (selectedDevice?.usbDriverProblem ?? -1) > 0
-      ? l10n.getString('beginner_usb-usb-driver-problem')
+      ? l10n.getString('diagnostics_usb-usb-driver-problem')
       : undefined;
 
   const readLabel = activeFirmware
-    ? 'beginner_usb-reread-firmware'
+    ? 'diagnostics_usb-reread-firmware'
     : isSmolReceiver
-      ? 'beginner_usb-read-receiver-details'
-      : 'beginner_usb-read-firmware';
-  const readHint = l10n.getString('beginner_usb-read-hint');
-  const scanLabel = l10n.getString('beginner_usb-scan-with-uf2');
+      ? 'diagnostics_usb-read-receiver-details'
+      : 'diagnostics_usb-read-firmware';
+  const readHint = l10n.getString('diagnostics_usb-read-hint');
+  const scanLabel = l10n.getString('diagnostics_usb-scan-with-uf2');
   const emptyScan = !!scan && !ports.length && !scan.drives.length;
 
   const deviceDetails = selectedDevice && (
     <div
-      id="beginner-usb-device-details"
+      id="diagnostics-device-details"
       className="flex w-[54rem] max-w-full flex-col gap-4 rounded-lg bg-background-80 p-4"
     >
       {selectedFirmwarePort && (
@@ -1160,7 +1160,7 @@ function BeginnerUsbContent() {
                 }
                 aria-expanded={!!activeSerial}
                 aria-controls={
-                  activeSerial ? 'beginner-usb-serial-console' : undefined
+                  activeSerial ? 'diagnostics-serial-console' : undefined
                 }
                 onClick={() =>
                   activeSerial
@@ -1169,8 +1169,8 @@ function BeginnerUsbContent() {
                 }
                 id={
                   activeSerial
-                    ? 'beginner_usb-close-serial'
-                    : 'beginner_usb-open-serial'
+                    ? 'diagnostics_usb-close-serial'
+                    : 'diagnostics_usb-open-serial'
                 }
               />
             )}
@@ -1179,7 +1179,7 @@ function BeginnerUsbContent() {
                 variant="secondary"
                 disabled={busy || !!automaticallyReadingPort}
                 onClick={openFlash}
-                id="beginner_uf2-open"
+                id="diagnostics_uf2-open"
               />
             )}
             {isConnected &&
@@ -1198,13 +1198,13 @@ function BeginnerUsbContent() {
                       });
                     }
                   }}
-                  id="beginner_pair-title"
+                  id="diagnostics_pair-title"
                 />
               )}
           </div>
           {activeSerial && (
             <section
-              id="beginner-usb-serial-console"
+              id="diagnostics-serial-console"
               className="w-full min-w-0"
               aria-label={l10n.getString('settings-serial-target', {
                 port: activeSerial.target.port,
@@ -1219,7 +1219,7 @@ function BeginnerUsbContent() {
             </section>
           )}
           {automaticRead === 'reading' && (
-            <Typography color="secondary" id="beginner_usb-auto-reading" />
+            <Typography color="secondary" id="diagnostics_usb-auto-reading" />
           )}
           {activeFirmware && (!fields || activeFirmware === recentRead) && (
             <>
@@ -1228,15 +1228,18 @@ function BeginnerUsbContent() {
                 color={fields ? 'text-status-success' : 'text-status-warning'}
                 id={
                   fields
-                    ? 'beginner_usb-ready'
+                    ? 'diagnostics_usb-ready'
                     : activeFirmware.portBusy
-                      ? 'beginner_usb-auto-busy'
-                      : 'beginner_usb-no-reply'
+                      ? 'diagnostics_usb-auto-busy'
+                      : 'diagnostics_usb-no-reply'
                 }
                 vars={{ port: activeFirmware.port }}
               />
               {!fields && (
-                <Typography color="secondary" id="beginner_usb-no-reply-next" />
+                <Typography
+                  color="secondary"
+                  id="diagnostics_usb-no-reply-next"
+                />
               )}
             </>
           )}
@@ -1264,14 +1267,14 @@ function BeginnerUsbContent() {
               bold
               id={
                 selectedDevice.wireless
-                  ? 'beginner_usb-wireless-connection'
-                  : 'beginner_usb-windows-device-info'
+                  ? 'diagnostics_usb-wireless-connection'
+                  : 'diagnostics_usb-windows-device-info'
               }
             />
             <DeviceInfoRows
               rows={[
                 [
-                  'beginner_usb-usb-product-name',
+                  'diagnostics_usb-usb-product-name',
                   selectedDevice.usbProductName,
                 ],
                 [
@@ -1281,21 +1284,21 @@ function BeginnerUsbContent() {
                       ? undefined
                       : l10n.getString(
                           selectedDevice.firmwareStatus ??
-                            'beginner_usb-card-hardware-id-pending'
+                            'diagnostics_usb-card-hardware-id-pending'
                         )),
                 ],
                 [
-                  'beginner_usb-usb-arrival',
+                  'diagnostics_usb-usb-arrival',
                   selectedDevice.usbArrival === undefined
                     ? undefined
                     : usbArrivalFormat.format(selectedDevice.usbArrival),
                 ],
-                ['beginner_usb-usb-driver-status', driverStatus],
+                ['diagnostics_usb-usb-driver-status', driverStatus],
                 ['tracker-infos-imu', live ? undefined : serialImu],
                 ...(selectedDevice.wireless
                   ? [
                       [
-                        'beginner_usb-wireless-receiver',
+                        'diagnostics_usb-wireless-receiver',
                         receiverStatuses.get(selectedDevice.key)?.receiverName,
                       ] as const,
                     ]
@@ -1305,7 +1308,12 @@ function BeginnerUsbContent() {
                   (property): DeviceInfoRow[] => {
                     const name = asText(property.name);
                     return name && !hiddenWindowsProperties.has(name)
-                      ? [['beginner_usb-pnp-' + name, asText(property.value)]]
+                      ? [
+                          [
+                            'diagnostics_usb-pnp-' + name,
+                            asText(property.value),
+                          ],
+                        ]
                       : [];
                   }
                 ),
@@ -1314,7 +1322,7 @@ function BeginnerUsbContent() {
           </div>
           {showTracker && (
             <section className="flex min-w-0 flex-col gap-2 rounded-lg bg-background-70 p-3">
-              <Typography bold id="beginner_usb-pose-title" />
+              <Typography bold id="diagnostics_usb-pose-title" />
               {poseTracker ? (
                 <IMUModelPreview tracker={poseTracker} />
               ) : (
@@ -1328,7 +1336,7 @@ function BeginnerUsbContent() {
             <section className="flex min-w-0 flex-col gap-2 rounded-lg bg-background-70 p-3 empty:hidden">
               <TrackerHardwareReadout
                 heading={
-                  <Typography bold id="beginner_usb-tracker-live-info" />
+                  <Typography bold id="diagnostics_usb-tracker-live-info" />
                 }
                 device={live.device}
                 tracker={live.tracker}
@@ -1454,7 +1462,7 @@ function BeginnerUsbContent() {
         />
       )}
       <header className="flex w-full max-w-5xl flex-wrap items-center gap-3">
-        <Typography variant="main-title" id="beginner_usb-nav" />
+        <Typography variant="main-title" id="diagnostics_usb-nav" />
         {!usbOnly && (
           <div className="flex min-w-0 items-center gap-2">
             <span
@@ -1467,10 +1475,10 @@ function BeginnerUsbContent() {
             >
               {l10n.getString(
                 usbPoseEnabled === undefined
-                  ? 'beginner_usb-usb-pose-unknown'
+                  ? 'diagnostics_usb-usb-pose-unknown'
                   : usbPoseEnabled
-                    ? 'beginner_usb-usb-pose-enabled'
-                    : 'beginner_usb-usb-pose-disabled'
+                    ? 'diagnostics_usb-usb-pose-enabled'
+                    : 'diagnostics_usb-usb-pose-disabled'
               )}
             </span>
             <Button
@@ -1576,8 +1584,8 @@ function BeginnerUsbContent() {
                   bold
                   id={
                     connectedDevices
-                      ? 'beginner_usb-no-devices'
-                      : 'beginner_usb-listing-devices'
+                      ? 'diagnostics_usb-no-devices'
+                      : 'diagnostics_usb-listing-devices'
                   }
                 />
               )}
@@ -1585,8 +1593,8 @@ function BeginnerUsbContent() {
                 color="secondary"
                 id={
                   usbOnly
-                    ? 'beginner_usb-instruction'
-                    : 'beginner_usb-device-instruction'
+                    ? 'diagnostics_usb-instruction'
+                    : 'diagnostics_usb-device-instruction'
                 }
               />
             </div>
@@ -1594,7 +1602,7 @@ function BeginnerUsbContent() {
           {busy &&
             magnetometerUpdate?.status !== 'enabling' &&
             magnetometerUpdate?.status !== 'disabling' && (
-              <Typography id="beginner_usb-scanning" />
+              <Typography id="diagnostics_usb-scanning" />
             )}
         </div>
         <div className="flex flex-col gap-3 empty:hidden" aria-live="polite">
@@ -1602,10 +1610,10 @@ function BeginnerUsbContent() {
             <div className="rounded-lg bg-background-60 p-3">
               <Typography
                 bold
-                id="beginner_usb-uf2"
+                id="diagnostics_usb-uf2"
                 vars={{ drives: scan.drives.join(', ') }}
               />
-              <Typography color="secondary" id="beginner_usb-uf2-next" />
+              <Typography color="secondary" id="diagnostics_usb-uf2-next" />
               {scan.driveInfo?.map((drive) => (
                 <div
                   key={drive.root}
@@ -1614,19 +1622,19 @@ function BeginnerUsbContent() {
                   <Typography bold>{drive.root}</Typography>
                   <DeviceInfoRows
                     rows={[
-                      ['beginner_usb-uf2-label', drive.label],
-                      ['beginner_usb-uf2-info', drive.info],
+                      ['diagnostics_usb-uf2-label', drive.label],
+                      ['diagnostics_usb-uf2-info', drive.info],
                     ]}
                   />
                 </div>
               ))}
             </div>
           )}
-          {scanFailed && <Typography id="beginner_usb-scan-error" />}
+          {scanFailed && <Typography id="diagnostics_usb-scan-error" />}
           {emptyScan && !scanFailed && !busy && !wiredDevices?.length && (
             <div>
-              <Typography bold id="beginner_usb-no-port" />
-              <Typography color="secondary" id="beginner_usb-no-port-next" />
+              <Typography bold id="diagnostics_usb-no-port" />
+              <Typography color="secondary" id="diagnostics_usb-no-port-next" />
             </div>
           )}
         </div>

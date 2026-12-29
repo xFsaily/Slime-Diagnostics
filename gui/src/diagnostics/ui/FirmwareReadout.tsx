@@ -13,9 +13,9 @@ import {
 type FirmwareField = readonly [label: string, value: ReactNode];
 
 const magnetometerModelLabels = new Map([
-  ['none', 'beginner_usb-sensor-not-detected'],
-  ['not searching', 'beginner_usb-mag-not-searched'],
-  ['unavailable in this firmware', 'beginner_usb-mag-unavailable'],
+  ['none', 'diagnostics_usb-sensor-not-detected'],
+  ['not searching', 'diagnostics_usb-mag-not-searched'],
+  ['unavailable in this firmware', 'diagnostics_usb-mag-unavailable'],
 ]);
 
 export type MagnetometerStatus =
@@ -114,7 +114,7 @@ export function FirmwareReadout({
   const channel = radioChannel(fields);
   const radioState =
     rfTest && fields.rfInit
-      ? l10n.getString('beginner_rf-init-' + fields.rfInit, {
+      ? l10n.getString('diagnostics_rf-init-' + fields.rfInit, {
           detail: fields.rfDetail ?? '--',
         })
       : undefined;
@@ -128,56 +128,56 @@ export function FirmwareReadout({
   return (
     <div className="flex w-full min-w-0 flex-col gap-2">
       <FirmwareSection
-        title="beginner_usb-fw-hardware"
+        title="diagnostics_usb-fw-hardware"
         collapsible
         fields={[
-          ['beginner_usb-firmware', fields.firmware],
-          ['beginner_usb-target', fields.target],
-          ['beginner_usb-board', fields.board],
-          ['beginner_usb-usb-serial-number', usbSerialNumber],
-          ['beginner_usb-usb-id', usbId],
-          ['beginner_usb-soc', fields.soc],
+          ['diagnostics_usb-firmware', fields.firmware],
+          ['diagnostics_usb-target', fields.target],
+          ['diagnostics_usb-board', fields.board],
+          ['diagnostics_usb-usb-serial-number', usbSerialNumber],
+          ['diagnostics_usb-usb-id', usbId],
+          ['diagnostics_usb-soc', fields.soc],
           [
-            'beginner_usb-fw-bootloader',
+            'diagnostics_usb-fw-bootloader',
             fields.bootloader?.toLowerCase() === 'none'
-              ? l10n.getString('beginner_usb-fw-bootloader-none')
+              ? l10n.getString('diagnostics_usb-fw-bootloader-none')
               : fields.bootloader,
           ],
-          ['beginner_usb-fw-commit', fields.commit],
-          ['beginner_usb-fw-branch', fields.branch],
-          ['beginner_usb-fw-build', fields.buildTime],
-          ['beginner_usb-uptime', fields.uptime],
-          ['beginner_rf-init-state', radioState],
+          ['diagnostics_usb-fw-commit', fields.commit],
+          ['diagnostics_usb-fw-branch', fields.branch],
+          ['diagnostics_usb-fw-build', fields.buildTime],
+          ['diagnostics_usb-uptime', fields.uptime],
+          ['diagnostics_rf-init-state', radioState],
         ]}
       />
       {counters && (
         <FirmwareSection
-          title="beginner_rf-last-counters"
+          title="diagnostics_rf-last-counters"
           collapsible
           fields={[
-            ['beginner_rf-invalid-packets', String(counters.invalid)],
-            ['beginner_rf-bad-acks', String(counters.rejectedAck)],
-            ['beginner_rf-crc-errors', String(counters.crc)],
-            ['beginner_rf-queue-overflow', String(counters.overflow)],
-            ['beginner_rf-fifo-full', String(counters.fifoFull)],
+            ['diagnostics_rf-invalid-packets', String(counters.invalid)],
+            ['diagnostics_rf-bad-acks', String(counters.rejectedAck)],
+            ['diagnostics_rf-crc-errors', String(counters.crc)],
+            ['diagnostics_rf-queue-overflow', String(counters.overflow)],
+            ['diagnostics_rf-fifo-full', String(counters.fifoFull)],
           ]}
         />
       )}
       <FirmwareSection
-        title="beginner_usb-fw-sensors"
+        title="diagnostics_usb-fw-sensors"
         fields={[
           [
-            'beginner_usb-imu',
+            'diagnostics_usb-imu',
             imuMissing
-              ? l10n.getString('beginner_usb-sensor-not-detected')
+              ? l10n.getString('diagnostics_usb-sensor-not-detected')
               : imu,
           ],
           [
-            'beginner_usb-magnetometer',
+            'diagnostics_usb-magnetometer',
             magnetometerLabel ? l10n.getString(magnetometerLabel) : mag?.model,
           ],
           [
-            'beginner_usb-hid-magnetometer',
+            'diagnostics_usb-hid-magnetometer',
             mag?.enabled !== undefined && (
               <div className="flex flex-wrap items-center gap-2">
                 <span
@@ -185,8 +185,8 @@ export function FirmwareReadout({
                 >
                   {l10n.getString(
                     mag.enabled
-                      ? 'beginner_usb-mag-enabled'
-                      : 'beginner_usb-mag-disabled'
+                      ? 'diagnostics_usb-mag-enabled'
+                      : 'diagnostics_usb-mag-disabled'
                   )}
                 </span>
                 {canSwitch && (
@@ -203,15 +203,15 @@ export function FirmwareReadout({
                     onClick={() => onSetMagnetometer(!mag.enabled)}
                     id={
                       mag.enabled
-                        ? 'beginner_usb-mag-disable'
-                        : 'beginner_usb-mag-enable'
+                        ? 'diagnostics_usb-mag-disable'
+                        : 'diagnostics_usb-mag-enable'
                     }
                   />
                 )}
               </div>
             ),
           ],
-          ['beginner_usb-fw-battery', fields.battery],
+          ['diagnostics_usb-fw-battery', fields.battery],
         ]}
       >
         {(magnetometerStatus || imuMissing) && (
@@ -226,52 +226,52 @@ export function FirmwareReadout({
                         ? 'text-status-success'
                         : 'text-status-warning'
                   }
-                  id={'beginner_usb-mag-' + magnetometerStatus}
+                  id={'diagnostics_usb-mag-' + magnetometerStatus}
                 />
               </div>
             )}
             {imuMissing && (
               <div className="mt-1.5">
-                <Typography color="secondary" id="beginner_usb-imu-none" />
+                <Typography color="secondary" id="diagnostics_usb-imu-none" />
               </div>
             )}
           </>
         )}
       </FirmwareSection>
       <FirmwareSection
-        title="beginner_usb-fw-radio"
+        title="diagnostics_usb-fw-radio"
         collapsible={!extraAddress}
         fields={[
           [
-            'beginner_usb-rf-channel',
+            'diagnostics_usb-rf-channel',
             channel === undefined
               ? fields.rfChannel
               : rfChannel
                 ? l10n.getString(
                     rfChannel[2].toLowerCase() === 'default'
-                      ? 'beginner_usb-rf-default'
-                      : 'beginner_usb-rf-custom',
+                      ? 'diagnostics_usb-rf-default'
+                      : 'diagnostics_usb-rf-custom',
                     { channel: formatChannel(channel) }
                   )
                 : formatChannel(channel),
           ],
           [
-            'beginner_usb-fw-channel-frequency',
+            'diagnostics_usb-fw-channel-frequency',
             channel === undefined ? fields.channelFrequency : undefined,
           ],
           [
             isReceiver
-              ? 'beginner_usb-fw-receiver-radio-address'
-              : 'beginner_usb-device-address',
+              ? 'diagnostics_usb-fw-receiver-radio-address'
+              : 'diagnostics_usb-device-address',
             extraAddress,
           ],
-          ['beginner_usb-tracker-id', rfTest ? undefined : fields.trackerId],
+          ['diagnostics_usb-tracker-id', rfTest ? undefined : fields.trackerId],
           [
-            'beginner_usb-receiver-address',
+            'diagnostics_usb-receiver-address',
             rfTest
               ? undefined
               : fields.receiverAddress?.toLowerCase() === 'none'
-                ? l10n.getString('beginner_usb-no-saved-pairing')
+                ? l10n.getString('diagnostics_usb-no-saved-pairing')
                 : fields.receiverAddress,
           ],
         ]}
@@ -279,7 +279,7 @@ export function FirmwareReadout({
       {fields.rawOutput && (
         <details className="rounded-lg bg-background-70 px-3 py-2">
           <summary className="cursor-pointer text-sm text-background-20">
-            {l10n.getString('beginner_usb-fw-raw')}
+            {l10n.getString('diagnostics_usb-fw-raw')}
           </summary>
           <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-sm text-background-20">
             {fields.rawOutput}

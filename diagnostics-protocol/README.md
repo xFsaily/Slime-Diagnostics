@@ -29,10 +29,10 @@
 
 1. 修改 [调试定义](diagnostics.fbs)，运行 `python tools/build_windows.py regenerate`。独立生成器维护 `diagnostics-protocol/java` 和 `gui/src/diagnostics/generated`，不依赖 SolarXR 表。
 2. 在源码根目录运行 `python -I -B -X utf8 tools/check_refactor.py --full`。除协议、服务端和前端测试外，最后在临时目录启动一个本机随机端口的 VR 桥，使用模拟串口测试握手、旧编号、同时收发和错误路径。测试不会启动实际串口、追踪器 UDP 循环或安装程序。
-3. 修改已确认的协议约定或测试集时，同时审查[回归基线](../docs/refactor/baseline.json)。[第一阶段清单](../docs/refactor/changes.tsv)保留为拆分前的历史快照。
+3. 修改已确认的协议约定或测试集时，同时审查[回归基线](../docs/refactor/baseline.json)和[上游合并检查项](../docs/refactor/README.md)。
 
-## 将来迁移 v22
+## 兼容性与 v22 迁移
 
-保留调试定义及[前端收发器](../gui/src/diagnostics/wire.ts)。接入新服务端时，先适配 [WebSocket 入口](../server/core/src/main/java/dev/slimevr/websocketapi/WebsocketAPI.java) 和 [DiagnosticHost](../server/core/src/main/java/dev/slimevr/diagnostics/DiagnosticHost.kt)。当前适配器把 v21 的设备 ID 对齐为无符号 8 位，调试协议自身保留了更宽的字段。
+Slime Diagnostics 21.1.7 使用调试协议 v1。请配套使用同版客户端和服务端。与原版 v22 的互通尚未验证。
 
-配对、固件读取和射频测试已经通过 [SerialLink 和串口服务](../docs/refactor/serial.md) 与桌面串口库分开。[HID 数据处理和状态关联](../docs/refactor/hid.md)也已独立。迁移 v22 时仍需对接串口占用、HID 输入与追踪器对象、配置和界面数据源。v1 的消息编号与官方独立，并不代表整个 21.1.3 客户端可以连接原版 v22 服务端。
+迁移时先核对[前端收发器](../gui/src/diagnostics/wire.ts)、[服务端 WebSocket 入口](../server/core/src/main/java/dev/slimevr/websocketapi/WebsocketAPI.java)和 [DiagnosticHost](../server/core/src/main/java/dev/slimevr/diagnostics/DiagnosticHost.kt) 的握手及设备 ID 映射。当前适配器将 v21 设备 ID 处理为无符号 8 位值，调试协议字段更宽。随后按[模块说明](../docs/refactor/modules.md)检查串口占用、HID 设备关联、配置和界面数据源。

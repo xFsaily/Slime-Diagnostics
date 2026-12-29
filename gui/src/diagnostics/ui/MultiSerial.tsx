@@ -303,7 +303,7 @@ export function ConsolePanel({
             variant="secondary"
             disabled={!ready}
             onClick={() => flash(target)}
-            id="beginner_uf2-open"
+            id="diagnostics_uf2-open"
           />
         )}
         <Button

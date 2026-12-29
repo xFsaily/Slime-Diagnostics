@@ -9,21 +9,21 @@ import {
 export const deviceGroups = [
   {
     type: SerialDeviceType.HID_RECEIVER,
-    label: 'beginner_usb-device-receiver',
+    label: 'diagnostics_usb-device-receiver',
     dot: 'bg-blue-300',
     card: 'bg-blue-700 text-white hover:bg-blue-600',
     badge: 'bg-blue-100 text-blue-900',
   },
   {
     type: SerialDeviceType.HID_TRACKER,
-    label: 'beginner_usb-device-tracker',
+    label: 'diagnostics_usb-device-tracker',
     dot: 'bg-purple-100',
     card: 'bg-purple-700 text-white hover:bg-purple-500',
     badge: 'bg-purple-100 text-purple-900',
   },
   {
     type: SerialDeviceType.ESP_TRACKER,
-    label: 'beginner_usb-device-serial',
+    label: 'diagnostics_usb-device-serial',
     dot: 'bg-background-40',
     card: 'bg-background-80 text-background-10 hover:bg-background-60',
     badge: 'bg-background-40 text-background-90',

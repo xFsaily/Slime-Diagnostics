@@ -32,23 +32,23 @@ export type Uf2FlashTarget = {
 };
 
 const flashErrors = {
-  unavailable: 'beginner_uf2-unavailable',
-  format: 'beginner_uf2-file-format',
-  family: 'beginner_uf2-file-family',
-  application: 'beginner_uf2-file-application',
-  identity: 'beginner_uf2-identity',
-  drive: 'beginner_uf2-drive',
-  layout: 'beginner_uf2-layout',
-  write: 'beginner_uf2-write-error',
-  busy: 'beginner_uf2-busy',
-  dfu: 'beginner_uf2-dfu-error',
+  unavailable: 'diagnostics_uf2-unavailable',
+  format: 'diagnostics_uf2-file-format',
+  family: 'diagnostics_uf2-file-family',
+  application: 'diagnostics_uf2-file-application',
+  identity: 'diagnostics_uf2-identity',
+  drive: 'diagnostics_uf2-drive',
+  layout: 'diagnostics_uf2-layout',
+  write: 'diagnostics_uf2-write-error',
+  busy: 'diagnostics_uf2-busy',
+  dfu: 'diagnostics_uf2-dfu-error',
 } as const;
 
 const phaseMessages = {
-  preparing: 'beginner_uf2-preparing',
-  writing: 'beginner_uf2-writing',
-  verifying: 'beginner_uf2-verifying',
-  done: 'beginner_uf2-version-unread',
+  preparing: 'diagnostics_uf2-preparing',
+  writing: 'diagnostics_uf2-writing',
+  verifying: 'diagnostics_uf2-verifying',
+  done: 'diagnostics_uf2-version-unread',
 } as const;
 
 export function Uf2FlashDialog({
@@ -274,7 +274,7 @@ export function Uf2FlashDialog({
       });
       setError(
         flashErrors[reason as keyof typeof flashErrors] ??
-          'beginner_uf2-write-error'
+          'diagnostics_uf2-write-error'
       );
       setPhase(undefined);
     } finally {
@@ -295,13 +295,13 @@ export function Uf2FlashDialog({
 
   let result = error;
   if (!result && phase) result = phaseMessages[phase];
-  if (readback) result = 'beginner_uf2-verified';
+  if (readback) result = 'diagnostics_uf2-verified';
   if (!result && imageError) result = flashErrors[imageError];
-  if (!result && !deviceAvailable) result = 'beginner_uf2-identity';
+  if (!result && !deviceAvailable) result = 'diagnostics_uf2-identity';
   if (!result && fileInfo) {
     result = differentTarget
-      ? 'beginner_uf2-different-target'
-      : 'beginner_uf2-file-ready';
+      ? 'diagnostics_uf2-different-target'
+      : 'diagnostics_uf2-file-ready';
   }
   const showWarning =
     (!phase && (error || imageError || !deviceAvailable || differentTarget)) ||
@@ -312,20 +312,20 @@ export function Uf2FlashDialog({
       isOpen
       onRequestClose={onClose}
       closeable={!working}
-      contentLabel={l10n.getString('beginner_uf2-title')}
+      contentLabel={l10n.getString('diagnostics_uf2-title')}
       appendClasses="max-h-[90dvh] w-[min(36rem,calc(100%-1rem))] overflow-y-auto"
     >
       <div className="flex min-w-0 flex-col gap-4">
         <header className="flex flex-col gap-1">
-          <Typography variant="section-title" id="beginner_uf2-title" />
+          <Typography variant="section-title" id="diagnostics_uf2-title" />
           <Typography
             color="secondary"
-            id="beginner_uf2-device"
+            id="diagnostics_uf2-device"
             vars={{
               device: l10n.getString(
                 target.receiver
-                  ? 'beginner_usb-device-receiver'
-                  : 'beginner_usb-device-tracker'
+                  ? 'diagnostics_usb-device-receiver'
+                  : 'diagnostics_usb-device-tracker'
               ),
               port: target.port,
               serial: target.serial,
@@ -334,7 +334,7 @@ export function Uf2FlashDialog({
           {deviceTarget && (
             <Typography
               color="secondary"
-              id="beginner_uf2-current-target"
+              id="diagnostics_uf2-current-target"
               vars={{ target: deviceTarget }}
             />
           )}
@@ -354,10 +354,10 @@ export function Uf2FlashDialog({
           <Button
             variant="secondary"
             disabled={working || reading || phase === 'done'}
-            id="beginner_uf2-choose"
+            id="diagnostics_uf2-choose"
             onClick={() => input.current?.click()}
           />
-          <Typography color="secondary" id="beginner_uf2-format" />
+          <Typography color="secondary" id="diagnostics_uf2-format" />
           {selection && (
             <p className="max-w-full text-sm [overflow-wrap:anywhere]">
               {selection.file.name}
@@ -368,23 +368,23 @@ export function Uf2FlashDialog({
           <dl className="grid grid-cols-2 gap-2 rounded-lg bg-background-70 p-3 text-sm [overflow-wrap:anywhere]">
             {(
               [
-                ['beginner_usb-target', fileInfo.target],
-                ['beginner_usb-firmware', fileInfo.version],
-                ['beginner_usb-fw-commit', fileInfo.commit],
-                ['beginner_usb-fw-build', fileInfo.buildTime],
+                ['diagnostics_usb-target', fileInfo.target],
+                ['diagnostics_usb-firmware', fileInfo.version],
+                ['diagnostics_usb-fw-commit', fileInfo.commit],
+                ['diagnostics_usb-fw-build', fileInfo.buildTime],
               ] as const
             ).map(([label, value]) => (
               <div key={label} className="min-w-0">
                 <dt className="text-background-30">{l10n.getString(label)}</dt>
                 <dd>
-                  {value ?? l10n.getString('beginner_uf2-metadata-missing')}
+                  {value ?? l10n.getString('diagnostics_uf2-metadata-missing')}
                 </dd>
               </div>
             ))}
           </dl>
         )}
         {fileInfo && !fileInfo.target && !fileInfo.version && (
-          <Typography color="secondary" id="beginner_uf2-no-metadata" />
+          <Typography color="secondary" id="diagnostics_uf2-no-metadata" />
         )}
         {result && (
           <div role="status">
@@ -414,7 +414,7 @@ export function Uf2FlashDialog({
                 variant="primary"
                 disabled={!isConnected}
                 onClick={() => void retryReadback()}
-                id="beginner_uf2-retry-version"
+                id="diagnostics_uf2-retry-version"
               />
             )
           ) : (
@@ -422,7 +422,7 @@ export function Uf2FlashDialog({
               variant="primary"
               disabled={!ready}
               onClick={() => void flash()}
-              id="beginner_uf2-write"
+              id="diagnostics_uf2-write"
             />
           )}
         </div>
