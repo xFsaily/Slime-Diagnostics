@@ -376,7 +376,8 @@ class RPCHandler(private val api: ProtocolAPI) : ProtocolHandler<RpcMessageHeade
 	}
 
 	override fun onMessage(conn: GenericConnection, message: RpcMessageHeader) {
-		val consumer = handlers[message.messageType().toInt()]
+		// Ignore unknown extensions from older clients instead of indexing past the official union.
+		val consumer = handlers.getOrNull(message.messageType().toInt() and 0xff)
 		if (consumer != null) {
 			consumer.accept(conn, message)
 		} else {

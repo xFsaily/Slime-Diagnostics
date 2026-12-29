@@ -82,6 +82,6 @@ class ForegroundService : Service() {
 	private fun createNotification(): Notification = NotificationCompat.Builder(this, CHANNEL_ID)
 		.setContentTitle("SlimeVR Server Running")
 		.setContentText("This notification helps keep the server alive")
-		.setSmallIcon(R.drawable.ic_launcher_foreground)
+		.setSmallIcon(R.drawable.diagnostics_mascot)
 		.build()
 }

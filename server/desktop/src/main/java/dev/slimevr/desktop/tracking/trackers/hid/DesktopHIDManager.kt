@@ -2,11 +2,11 @@ package dev.slimevr.desktop.tracking.trackers.hid
 
 import dev.slimevr.VRServer
 import dev.slimevr.config.config
+import dev.slimevr.diagnostics.SlimeHidAdapter
+import dev.slimevr.diagnostics.hid.HidInput
 import dev.slimevr.tracking.trackers.Device
 import dev.slimevr.tracking.trackers.Tracker
-import dev.slimevr.tracking.trackers.TrackerStatus
 import dev.slimevr.tracking.trackers.hid.HIDCommon
-import dev.slimevr.tracking.trackers.hid.HIDCommon.Companion.PACKET_SIZE
 import dev.slimevr.tracking.trackers.hid.HIDDevice
 import io.eiren.util.logging.LogManager
 import org.hid4java.HidDevice
@@ -18,7 +18,6 @@ import org.hid4java.HidServicesSpecification
 import org.hid4java.event.HidServicesEvent
 import org.hid4java.jna.HidApi
 import org.hid4java.jna.HidDeviceInfoStructure
-import java.nio.ByteBuffer
 import java.util.function.Consumer
 
 /**
@@ -28,8 +27,7 @@ class DesktopHIDManager(name: String, private val trackersConsumer: Consumer<Tra
 	Thread(name),
 	HidServicesListener {
 	private val devices: MutableList<HIDDevice> = mutableListOf()
-	private val devicesBySerial: MutableMap<String, MutableList<Int>> = HashMap()
-	private val devicesByHID: MutableMap<HidDevice, MutableList<Int>> = HashMap()
+	private val devicesByHID: MutableMap<HidDevice, HidInput<HIDDevice>> = HashMap()
 	private val lastDataByHID: MutableMap<HidDevice, Int> = HashMap()
 	private val hidServicesSpecification = HidServicesSpecification()
 	private var hidServices: HidServices? = null
@@ -54,45 +52,26 @@ class DesktopHIDManager(name: String, private val trackersConsumer: Consumer<Tra
 		}
 	}
 
-	private fun onHidDeviceReattached(hidDevice: HidDevice, deviceList: MutableList<Int>, serial: String) {
-		this.devicesByHID[hidDevice] = deviceList
-		this.lastDataByHID[hidDevice] = 0
-		synchronized(this.devices) {
-			for (id in deviceList) {
-				val device = this.devices[id]
-				for (value in device.trackers.values) {
-					if (value.status == TrackerStatus.DISCONNECTED) {
-						value.status = TrackerStatus.OK
-					}
-					value.heartbeat()
-				}
-			}
+	// Serialize the invalidation with HID reads. An old frame must not be
+	// applied to a slot after the receiver has assigned it to another tracker.
+	fun onVerifiedSlot(serial: String, slot: Int, address: String) {
+		synchronized(devicesByHID) {
+			for (input in devicesByHID.values) input.verifiedSlot(serial, slot, address)
 		}
-		LogManager.info("[TrackerServer] Linked HID device reattached: $serial")
 	}
 
 	private fun checkConfigureDevice(hidDevice: HidDevice) {
 		if (HIDCommon.matchesAny(hidDevice.vendorId, hidDevice.productId)) {
-			val serial = hidDevice.serialNumber ?: "Unknown HID Device"
+			val serial = hidDevice.serialNumber?.takeIf { it.isNotBlank() }?.uppercase(java.util.Locale.ROOT)
 			if (hidDevice.isClosed) {
 				if (!hidDevice.open()) {
 					LogManager.warning("[TrackerServer] Unable to open device: $serial")
 					return
 				}
 			}
-			// TODO: Configure the device here
-			// val product = hidDevice.product
-			// val manufacturer = hidDevice.manufacturer
-			this.devicesBySerial[serial]?.let {
-				onHidDeviceReattached(hidDevice, it, serial)
-				return
-			}
-
-			// TODO: Need to check that the hidDevice is the same or different?
-			// TODO: Get firmware and manufacturer from the device?
-			val list: MutableList<Int> = mutableListOf()
-			this.devicesBySerial[serial] = list
-			this.devicesByHID[hidDevice] = list
+			devicesByHID[hidDevice] = SlimeHidAdapter.attach(
+				devices, hidDevice.serialNumber, hidDevice.vendorId, hidDevice.productId, trackersConsumer,
+			)
 			this.lastDataByHID[hidDevice] = 0 // initialize last data received
 			LogManager.info("[TrackerServer] (Probably) Compatible HID device detected: $serial")
 		}
@@ -100,17 +79,8 @@ class DesktopHIDManager(name: String, private val trackersConsumer: Consumer<Tra
 
 	private fun removeDevice(hidDevice: HidDevice) {
 		this.devicesByHID[hidDevice]?.let {
-			synchronized(this.devices) {
-				for (id in it) {
-					val device = this.devices[id]
-					for (value in device.trackers.values) {
-						if (value.status == TrackerStatus.OK) {
-							value.status =
-								TrackerStatus.DISCONNECTED
-						}
-					}
-				}
-			}
+			it.close()
+			lastDataByHID.remove(hidDevice)
 			this.devicesByHID.remove(hidDevice)
 			LogManager.info("[TrackerServer] Linked HID device removed: ${hidDevice.serialNumber}")
 		}
@@ -162,10 +132,7 @@ class DesktopHIDManager(name: String, private val trackersConsumer: Consumer<Tra
 		synchronized(devicesByHID) {
 			var devicesPresent = false
 			var devicesDataReceived = false
-			val q = intArrayOf(0, 0, 0, 0)
-			val a = intArrayOf(0, 0, 0)
-			val m = intArrayOf(0, 0, 0)
-			for ((hidDevice, deviceList) in devicesByHID) {
+			for ((hidDevice, input) in devicesByHID) {
 				val dataReceived: ByteArray = try {
 					hidDevice.readAll(0) // multiples 64 bytes
 				} catch (e: NegativeArraySizeException) {
@@ -175,44 +142,12 @@ class DesktopHIDManager(name: String, private val trackersConsumer: Consumer<Tra
 				}
 				devicesPresent = true // Even if the device has no data
 				if (dataReceived.isNotEmpty()) {
-					// Process data
-					// The data is always received as 64 bytes, this check no longer works
-					if (dataReceived.size % PACKET_SIZE != 0) {
+					if (!input.receive(dataReceived)) {
 						LogManager.info("[TrackerServer] Malformed HID packet, ignoring")
-						continue // Don't continue with this data
+						continue
 					}
-					devicesDataReceived = true // Data is received and is valid (not malformed)
-					lastDataByHID[hidDevice] = 0 // reset last data received
-					val packetCount = dataReceived.size / PACKET_SIZE
-					var i = 0
-					while (i < packetCount * PACKET_SIZE) {
-						// Common packet data
-						val packetType = dataReceived[i].toUByte().toInt()
-						val id = dataReceived[i + 1].toUByte().toInt()
-						val deviceId = id
-
-						// Register device
-						if (packetType == 255) { // device register packet from receiver
-							val buffer = ByteBuffer.wrap(dataReceived, i + 2, 8)
-							buffer.order(java.nio.ByteOrder.LITTLE_ENDIAN)
-							val addr = buffer.getLong() and 0xFFFFFFFFFFFF
-							val deviceName = String.format("%012X", addr)
-							HIDCommon.deviceIdLookup(devices, hidDevice.serialNumber, deviceId, deviceName, deviceList) // register device
-							// server wants tracker to be unique, so use combination of hid serial and full id
-							i += PACKET_SIZE
-							continue
-						}
-
-						val device: HIDDevice? = HIDCommon.deviceIdLookup(devices, hidDevice.serialNumber, deviceId, null, deviceList)
-						if (device == null) { // not registered yet
-							i += PACKET_SIZE
-							continue
-						}
-
-						HIDCommon.processPacket(dataReceived, i, packetType, device, q, a, m, trackersConsumer)
-						i += PACKET_SIZE
-					}
-					// LogManager.info("[TrackerServer] HID received $packetCount tracker packets")
+					devicesDataReceived = true
+					lastDataByHID[hidDevice] = 0
 				} else {
 					lastDataByHID[hidDevice] = lastDataByHID.getOrDefault(hidDevice, 0) + 1
 				}

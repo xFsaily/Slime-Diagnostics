@@ -1,4 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useForm } from 'react-hook-form';
 import { useLocation } from 'react-router-dom';
 import {
@@ -34,20 +40,30 @@ export interface SerialForm {
   customCommand: string;
 }
 
-export function Serial() {
+export interface SerialTarget {
+  port: string;
+  label: string;
+}
+
+export function Serial({
+  target,
+  onFlashFirmware,
+}: { target?: SerialTarget; onFlashFirmware?: () => void } = {}) {
   const { l10n } = useLocalization();
   const { state } = useLocation();
 
   const { useRPCPacket, sendRPCPacket } = useWebsocketAPI();
   const consoleRef = useRef<HTMLDivElement>(null);
   const [consoleContent, setConsole] = useState('');
+  const [opening, setOpening] = useState(!!target);
+  const targetRequested = useRef(false);
 
   const [openedSerialDevice, setOpenedSerialDevice] = useState<Omit<
     SerialDeviceT,
     'pack'
   > | null>(null);
   const [serialDevices, setSerialDevices] = useState<
-    Omit<SerialDeviceT, 'pack'>[]
+    Pick<SerialDeviceT, 'name' | 'port' | 'type'>[]
   >([]);
 
   const [tryFactoryReset, setTryFactoryReset] = useState(false);
@@ -65,6 +81,8 @@ export function Serial() {
   const customCommand = watch('customCommand');
 
   useEffect(() => {
+    if (target) return;
+
     const callback = subscribe({
       name: 'port',
       exact: true,
@@ -78,7 +96,7 @@ export function Serial() {
     });
 
     return () => callback();
-  }, [subscribe]);
+  }, [subscribe, target]);
 
   const [isPaused, setPaused] = useState(false);
 
@@ -90,7 +108,34 @@ export function Serial() {
     sendRPCPacket(RpcMessage.OpenSerialRequest, req);
   };
 
+  const openTarget = useCallback(() => {
+    if (!target) return;
+
+    setConsole('');
+    setOpenedSerialDevice(null);
+    setOpening(true);
+    targetRequested.current = true;
+    const req = new OpenSerialRequestT();
+    req.port = target.port;
+    sendRPCPacket(RpcMessage.OpenSerialRequest, req);
+  }, [sendRPCPacket, target]);
+
   useEffect(() => {
+    if (!target) return;
+
+    const timer = window.setTimeout(openTarget, 0);
+    return () => {
+      window.clearTimeout(timer);
+      if (targetRequested.current) {
+        targetRequested.current = false;
+        sendRPCPacket(RpcMessage.CloseSerialRequest, new CloseSerialRequestT());
+      }
+    };
+  }, [openTarget, sendRPCPacket, target]);
+
+  useEffect(() => {
+    if (target) return;
+
     const typedState: { serialPort: string } = state as any;
     if (typedState?.serialPort) {
       reset({ port: typedState.serialPort });
@@ -107,6 +152,8 @@ export function Serial() {
   }, []);
 
   useEffect(() => {
+    if (target) return;
+
     return () => {
       sendRPCPacket(RpcMessage.CloseSerialRequest, new CloseSerialRequestT());
     };
@@ -115,8 +162,15 @@ export function Serial() {
   useRPCPacket(
     RpcMessage.SerialUpdateResponse,
     (data: SerialUpdateResponseT) => {
-      if (data.device) setOpenedSerialDevice(data.device);
-      else if (data.closed) setOpenedSerialDevice(null);
+      if (data.device) {
+        const matchesTarget = !target || data.device.port === target.port;
+        setOpenedSerialDevice(matchesTarget ? data.device : null);
+        setOpening(false);
+        if (!matchesTarget) return;
+      } else if (data.closed) {
+        setOpenedSerialDevice(null);
+        setOpening(false);
+      }
 
       if (data.log) {
         setConsole((console) => console + data.log);
@@ -170,6 +224,8 @@ export function Serial() {
   }, [consoleRef.current]);
 
   useEffect(() => {
+    if (target) return;
+
     const id = setInterval(() => {
       if (openedSerialDevice === null) {
         openSerial(port ?? defaultValues.port);
@@ -181,7 +237,7 @@ export function Serial() {
     return () => {
       clearInterval(id);
     };
-  }, [openedSerialDevice]);
+  }, [openedSerialDevice, target]);
 
   const reboot = () => {
     sendRPCPacket(
@@ -351,35 +407,66 @@ export function Serial() {
           </Button>
         </div>
       </BaseModal>
-      <div className="flex flex-col bg-background-70 h-full p-4 mobile:p-2 rounded-md">
+      <div
+        className={`flex min-w-0 flex-col rounded-md bg-background-70 p-4 mobile:p-2 ${target ? '[&_button]:min-h-8 [&_button]:px-3 [&_button]:py-1 [&_button]:text-sm [&_button_svg]:h-4' : 'h-full'}`}
+      >
         <div className="flex flex-col pb-2 mobile:pt-4">
-          <Typography variant="main-title">
-            {l10n.getString('settings-serial')}
+          <Typography
+            variant={target ? 'standard' : 'main-title'}
+            bold={!!target}
+          >
+            {target
+              ? l10n.getString('settings-serial-target', {
+                  port: target.label,
+                })
+              : l10n.getString('settings-serial')}
           </Typography>
-          <>
-            {l10n
+          {!target &&
+            l10n
               .getString('settings-serial-description')
               .split('\n')
-              .map((line, i) => (
-                <Typography key={i}>{line}</Typography>
-              ))}
-          </>
+              .map((line, i) => <Typography key={i}>{line}</Typography>)}
         </div>
-        <div className="bg-background-80 rounded-lg flex-grow h-0 flex flex-col p-2">
+        <div
+          className={`flex min-w-0 flex-col rounded-lg bg-background-80 p-2 ${target ? '' : 'h-0 flex-grow'}`}
+        >
           <div
-            className="flex-grow overflow-x-auto overflow-y-auto"
+            className={`overflow-auto ${target ? 'h-48 sm:h-56' : 'flex-grow'}`}
             ref={consoleRef}
           >
             <div className="flex select-text">
               <pre>
-                {openedSerialDevice !== null
+                {target || openedSerialDevice !== null
                   ? consoleContent
                   : l10n.getString('settings-serial-connection_lost')}
               </pre>
             </div>
           </div>
+          {target && !openedSerialDevice && (
+            <div
+              className="flex flex-wrap items-center gap-2 pb-2"
+              role="status"
+            >
+              <Typography
+                id={
+                  opening
+                    ? 'settings-serial-opening'
+                    : 'settings-serial-target-unavailable'
+                }
+              />
+              {!opening && (
+                <Button
+                  variant="secondary"
+                  onClick={openTarget}
+                  id="settings-serial-retry"
+                />
+              )}
+            </div>
+          )}
           <div className="border-t-2 pt-2 border-background-60 border-solid gap-2 flex flex-row">
-            <div className="xs:flex flex-grow xs:flex-wrap gap-2 grid grid-cols-2">
+            <div
+              className={`flex-grow ${target ? 'flex flex-wrap items-center gap-1.5' : 'xs:flex xs:flex-wrap gap-2 grid grid-cols-2'}`}
+            >
               {openedSerialDevice !== null && (
                 <>
                   <Button variant="quaternary" onClick={reboot}>
@@ -399,35 +486,45 @@ export function Serial() {
                       </Button>
                     </>
                   )}
+                  {!target &&
+                    openedSerialDevice.type !==
+                      SerialDeviceType.ESP_TRACKER && (
+                      <Button variant="quaternary" onClick={enterPairing}>
+                        {l10n.getString('settings-serial-enter_pairing')}
+                      </Button>
+                    )}
+                  {!target &&
+                    openedSerialDevice.type ===
+                      SerialDeviceType.HID_RECEIVER && (
+                      <Button variant="quaternary" onClick={exitPairing}>
+                        {l10n.getString('settings-serial-exit_pairing')}
+                      </Button>
+                    )}
+                  {!target &&
+                    openedSerialDevice.type ===
+                      SerialDeviceType.HID_TRACKER && (
+                      <>
+                        <Button variant="quaternary" onClick={calibrate}>
+                          {l10n.getString('settings-serial-calibrate')}
+                        </Button>
+                        <Button variant="quaternary" onClick={sixSideCalibrate}>
+                          {l10n.getString('settings-serial-six_side_calibrate')}
+                        </Button>
+                      </>
+                    )}
                   {openedSerialDevice?.type !==
                     SerialDeviceType.ESP_TRACKER && (
-                    <Button variant="quaternary" onClick={enterPairing}>
-                      {l10n.getString('settings-serial-enter_pairing')}
-                    </Button>
-                  )}
-                  {openedSerialDevice?.type ===
-                    SerialDeviceType.HID_RECEIVER && (
-                    <Button variant="quaternary" onClick={exitPairing}>
-                      {l10n.getString('settings-serial-exit_pairing')}
-                    </Button>
-                  )}
-                  {openedSerialDevice?.type ===
-                    SerialDeviceType.HID_TRACKER && (
                     <>
-                      <Button variant="quaternary" onClick={calibrate}>
-                        {l10n.getString('settings-serial-calibrate')}
-                      </Button>
-                      <Button variant="quaternary" onClick={sixSideCalibrate}>
-                        {l10n.getString('settings-serial-six_side_calibrate')}
-                      </Button>
-                    </>
-                  )}
-                  {openedSerialDevice?.type !==
-                    SerialDeviceType.ESP_TRACKER && (
-                    <>
-                      <Button variant="quaternary" onClick={dfu}>
-                        {l10n.getString('settings-serial-dfu')}
-                      </Button>
+                      {(!target || onFlashFirmware) && (
+                        <Button
+                          variant="quaternary"
+                          onClick={target ? onFlashFirmware : dfu}
+                        >
+                          {l10n.getString(
+                            target ? 'beginner_uf2-open' : 'settings-serial-dfu'
+                          )}
+                        </Button>
+                      )}
                       <Button variant="quaternary" onClick={meow}>
                         {l10n.getString('settings-serial-meow')}
                       </Button>
@@ -456,7 +553,7 @@ export function Serial() {
                     />
                   </div>
                   <form
-                    className="w-full flex flex-row gap-2 mobile:col-span-2"
+                    className={`w-full flex flex-row gap-2 mobile:col-span-2 ${target ? 'items-center' : ''}`}
                     onSubmit={(e) => {
                       if (openedSerialDevice === null) {
                         return;
@@ -469,7 +566,7 @@ export function Serial() {
                       }
                     }}
                   >
-                    <div className="flex-grow">
+                    <div className="min-w-0 flex-grow">
                       <Input
                         control={control}
                         name="customCommand"
@@ -490,18 +587,22 @@ export function Serial() {
                 </>
               )}
 
-              <div className="w-full mobile:col-span-2">
-                <Dropdown
-                  control={control}
-                  name="port"
-                  display="block"
-                  placeholder={l10n.getString('settings-serial-serial_select')}
-                  items={serialDevices.map((device) => ({
-                    label: device.name?.toString() || 'error',
-                    value: device.port?.toString() || 'error',
-                  }))}
-                />
-              </div>
+              {!target && (
+                <div className="w-full mobile:col-span-2">
+                  <Dropdown
+                    control={control}
+                    name="port"
+                    display="block"
+                    placeholder={l10n.getString(
+                      'settings-serial-serial_select'
+                    )}
+                    items={serialDevices.map((device) => ({
+                      label: device.name?.toString() || 'error',
+                      value: device.port?.toString() || 'error',
+                    }))}
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>

@@ -98,6 +98,7 @@ class WebSocketVRBridge(
 
 	override fun onOpen(conn: WebSocket, handshake: ClientHandshake) {
 		super.onOpen(conn, handshake)
+		if (isDiagnostics(conn)) return
 		// Register trackers
 		for (i in internalTrackers.indices) {
 			val message = mapper.nodeFactory.objectNode()
@@ -118,7 +119,10 @@ class WebSocketVRBridge(
 	}
 
 	override fun onMessage(conn: WebSocket, message: String) {
-		// LogManager.info(message);
+		if (isDiagnostics(conn)) {
+			conn.close(1003, "Diagnostics requires binary frames")
+			return
+		}
 		try {
 			val json = mapper.readTree(message) as ObjectNode
 			if (json.has("type")) {
@@ -236,7 +240,7 @@ class WebSocketVRBridge(
 		stop()
 	}
 
-	override fun isConnected(): Boolean = super.getConnections().isNotEmpty()
+	override fun isConnected(): Boolean = super.getConnections().any { !isDiagnostics(it) }
 
 	companion object {
 		private const val RESET_SOURCE_NAME = "WebSocketVRBridge"

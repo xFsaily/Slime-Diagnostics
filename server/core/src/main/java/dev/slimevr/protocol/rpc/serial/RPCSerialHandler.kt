@@ -10,7 +10,6 @@ import dev.slimevr.serial.SerialPort
 import dev.slimevr.tracking.trackers.hid.HIDCommon
 import io.eiren.util.logging.LogManager
 import solarxr_protocol.rpc.*
-import java.util.*
 import java.util.function.Consumer
 import kotlin.collections.emptyList
 
@@ -164,10 +163,17 @@ class RPCSerialHandler(var rpcHandler: RPCHandler, var api: ProtocolAPI) : Seria
 	) {
 		val req = messageHeader
 			.message(SerialTrackerCustomCommandRequest()) as SerialTrackerCustomCommandRequest?
+		val command = req?.command() ?: return
 
-		if (req == null || req.command() == null) return
-
-		this.api.server.serialHandler.customCommandRequest(Objects.requireNonNull(req.command()))
+		api.server.queueTask {
+			val handler = api.server.serialHandler
+			synchronized(handler) {
+				val port = conn.context.requestedSerialPort
+				if (port == null || (conn.context.useSerial && handler.getCurrentPort()?.portLocation == port)) {
+					handler.customCommandRequest(command)
+				}
+			}
+		}
 	}
 
 	private fun onRequestSerialDevices(conn: GenericConnection, messageHeader: RpcMessageHeader) {
@@ -209,30 +215,22 @@ class RPCSerialHandler(var rpcHandler: RPCHandler, var api: ProtocolAPI) : Seria
 		val req =
 			messageHeader.message(OpenSerialRequest()) as? OpenSerialRequest? ?: return
 
-		conn.context.useSerial = true
-
-		this.api.server.queueTask {
-			try {
-				this.api.server.serialHandler.openSerial(req.port(), req.auto(), true)
+		val port = req.port()
+		val auto = req.auto()
+		api.server.queueTask {
+			conn.context.requestedSerialPort = if (auto) null else port
+			conn.context.useSerial = true
+			val opened = try {
+				api.server.serialHandler.openSerial(port, auto, true)
 			} catch (e: Exception) {
 				LogManager.severe("Unable to open serial port", e)
+				false
 			} catch (e: Throwable) {
-				LogManager.severe(
-					"Using serial ports is not supported on this platform",
-					e,
-				)
+				LogManager.severe("Using serial ports is not supported on this platform", e)
+				false
 			}
-			val fbb = FlatBufferBuilder(32)
-			SerialUpdateResponse.startSerialUpdateResponse(fbb)
-			SerialUpdateResponse.addClosed(
-				fbb,
-				!this.api.server.serialHandler.isConnected,
-			)
-			val update = SerialUpdateResponse.endSerialUpdateResponse(fbb)
-			val outbound = rpcHandler
-				.createRPCMessage(fbb, RpcMessage.SerialUpdateResponse, update)
-			fbb.finish(outbound)
-			conn.send(fbb.dataBuffer())
+			if (!opened) conn.context.useSerial = false
+			sendSerialState(conn, closed = !opened)
 		}
 	}
 
@@ -241,13 +239,24 @@ class RPCSerialHandler(var rpcHandler: RPCHandler, var api: ProtocolAPI) : Seria
 			.message(CloseSerialRequest()) as CloseSerialRequest?
 		if (req == null) return
 
-		conn.context.useSerial = false
+		api.server.queueTask {
+			val handler = api.server.serialHandler
+			synchronized(handler) {
+				val wasOpen = conn.context.useSerial
+				conn.context.useSerial = false
+				val port = conn.context.requestedSerialPort
+				if (wasOpen && (port == null || handler.getCurrentPort()?.portLocation == port)) {
+					handler.closeSerial()
+				}
+			}
+			sendSerialState(conn, closed = true)
+		}
+	}
 
-		this.api.server.serialHandler.closeSerial()
-
+	private fun sendSerialState(conn: GenericConnection, closed: Boolean) {
 		val fbb = FlatBufferBuilder(32)
 		SerialUpdateResponse.startSerialUpdateResponse(fbb)
-		SerialUpdateResponse.addClosed(fbb, !this.api.server.serialHandler.isConnected)
+		SerialUpdateResponse.addClosed(fbb, closed)
 		val update = SerialUpdateResponse.endSerialUpdateResponse(fbb)
 		val outbound = rpcHandler.createRPCMessage(fbb, RpcMessage.SerialUpdateResponse, update)
 		fbb.finish(outbound)

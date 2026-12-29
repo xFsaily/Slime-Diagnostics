@@ -33,6 +33,7 @@
 
 # ignore gradle build folder
 build/
+__pycache__/
 
 # created by clangd for index cache
 .cache/
@@ -46,7 +47,79 @@ local.properties
 
 # Ignore temporary config
 vrconfig.yml.tmp
+/.beginner-data/
 
 
 # Nixos
 .bin/
+
+# Local diagnostics, configuration and signing material
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.key
+*.pem
+vrconfig.yml
+vrconfig.*.yml
+gui-settings.dat
+gui-cache.dat
+.window-state.json
+SlimeVR-Diagnostics-*.zip
+Slime-Diagnostics.zip
+SlimeVR-Diagnostics.zip
+slime-diagnostics-*.zip
+Slime-Diagnostics-*.zip
+Slime-Diagnostics-*.msi
+Slime-Diagnostics-*.exe
+Slime-Diagnostics-*.exe.sha256
+/debug.zip
+/test-debug/
+/logs/
+/crash-reports/
+
+# Keep local device data, recordings and build output out of source archives.
+.env
+.env.*
+!.env.example
+!.env.sample
+!gui/.env
+**/node_modules/
+**/.beginner-data/
+**/logs/
+**/crash-reports/
+*.log
+*.log.*
+*.dmp
+*.hprof
+*.uf2
+*.bvh
+*.pfs
+*.pfr
+*.jsonl
+*.jsonl.gz
+# Extracted diagnostics and tracker samples, including the fallback download names.
+Slime-Diagnostics/
+SlimeVR-Diagnostics/
+Slime-Diagnostics-20*/
+SlimeVR-Diagnostics-20*/
+Slime-Diagnostics-Deep*/
+SlimeVR-Diagnostics-Deep*/
+summary.json
+trackers.csv
+trackers-*.csv
+trackers.csv.gz
+trackers-*.csv.gz
+deep-state.json
+deep-request.json
+serial-logs.txt
+SlimeVR-serial-*.txt
+SlimeVR-COM[0-9]*-*.txt
+**/test-debug/exports/
+**/deep-debug/
+SlimeVR-*Diagnostics*.zip
+SlimeVR-*-Setup-*.exe
+SlimeVR-*-Setup-*.exe.sha256
+*.p8
+*.ppk
+*.kdbx

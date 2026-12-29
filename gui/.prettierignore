@@ -1,0 +1,2 @@
+# Preserve the exact FlatBuffers compiler output for protocol verification.
+src/diagnostics/generated/diagnostics_generated.ts

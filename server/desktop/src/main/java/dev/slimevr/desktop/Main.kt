@@ -18,6 +18,7 @@ import dev.slimevr.config.ConfigManager
 import dev.slimevr.desktop.firmware.DesktopSerialFlashingHandler
 import dev.slimevr.desktop.games.vrchat.DesktopVRCConfigHandler
 import dev.slimevr.desktop.install.drivers.InstallDrivers
+import dev.slimevr.desktop.install.drivers.Windows
 import dev.slimevr.desktop.platform.SteamVRBridge
 import dev.slimevr.desktop.platform.linux.UnixSocketBridge
 import dev.slimevr.desktop.platform.linux.UnixSocketRpcBridge
@@ -25,7 +26,10 @@ import dev.slimevr.desktop.platform.windows.WindowsNamedPipeBridge
 import dev.slimevr.desktop.platform.windows.WindowsNamedPipeRpcBridge
 import dev.slimevr.desktop.serial.DesktopSerialHandler
 import dev.slimevr.desktop.tracking.trackers.hid.DesktopHIDManager
+import dev.slimevr.diagnostics.SlimeTrackerMonitor
+import dev.slimevr.diagnostics.logging.TestDebugLog
 import dev.slimevr.tracking.trackers.Tracker
+import dev.slimevr.websocketapi.websocketListenAddress
 import io.eiren.util.OperatingSystem
 import io.eiren.util.OperatingSystem.Companion.currentPlatform
 import io.eiren.util.Process
@@ -39,6 +43,7 @@ import org.apache.commons.cli.Options
 import org.apache.commons.lang3.SystemUtils
 import java.io.File
 import java.io.IOException
+import java.io.PrintStream
 import java.lang.System
 import java.net.DatagramSocket
 import java.net.ServerSocket
@@ -51,9 +56,7 @@ import kotlin.io.path.exists
 import kotlin.io.path.pathString
 import kotlin.system.exitProcess
 
-val VERSION =
-	(GIT_VERSION_TAG.ifEmpty { GIT_COMMIT_HASH }) +
-		if (GIT_CLEAN) "" else "-dirty"
+const val VERSION = DIAGNOSTICS_VERSION
 
 val featureFlags = FeatureFlags()
 
@@ -68,6 +71,8 @@ fun main(args: Array<String>) {
 	options.addOption("h", "help", false, "Show help")
 	options.addOption("V", "version", false, "Show version")
 	options.addOption("i", "install", false, "Run the driver install")
+	options.addOption(null, "remove-bundled-driver", false, "Unregister this Windows installation's SteamVR driver")
+	options.addOption(null, "check-bundled-driver", false, "Check Windows SteamVR driver status without modifying OpenVR paths")
 	options.addOption("s", "steam", false, "Run the server in steam mode")
 	if (isLinux) {
 		options.addOption("u", "no-udev", false, "Skip checking if udev rules are installed")
@@ -84,12 +89,22 @@ fun main(args: Array<String>) {
 		exitProcess(0)
 	}
 	if (cmd.hasOption("version")) {
-		LogManager.info("SlimeVR Server $VERSION")
+		println("Slime Diagnostics $VERSION (SlimeVR Server $SLIMEVR_BASE_VERSION)")
 		exitProcess(0)
 	}
-	if (cmd.hasOption("install")) {
-		val installDrivers = InstallDrivers()
-		installDrivers.runInstaller()
+	val installerEnabled = System.getenv("SLIME_SERVER_DISABLE_INSTALLER") != "1"
+	val removeDriver = cmd.hasOption("remove-bundled-driver")
+	val checkDriver = cmd.hasOption("check-bundled-driver")
+	if (checkDriver || removeDriver || cmd.hasOption("install")) {
+		// A successful process exit alone does not mean the bundled driver was registered.
+		if (currentPlatform == OperatingSystem.WINDOWS && (checkDriver || removeDriver || installerEnabled)) {
+			val processOut = System.out
+			writeWindowsDriverResult(processOut, removeDriver) {
+				if (checkDriver) Windows().checkDriverStatus() else Windows().manageDriver(it)
+			}
+		} else if (!checkDriver && !removeDriver && installerEnabled) {
+			InstallDrivers().runInstaller()
+		}
 		exitProcess(0)
 	}
 	if (cmd.hasOption("steam")) {
@@ -106,15 +121,18 @@ fun main(args: Array<String>) {
 		exitProcess(1)
 	}
 
-	val dir = OperatingSystem.resolveLogDirectory(SLIMEVR_IDENTIFIER)?.toFile()?.absoluteFile
+	val dataDirectory = System.getProperty("slimevr.dataDir")?.let(::File)
+	val dir = dataDirectory?.resolve("logs")
+		?: OperatingSystem.resolveLogDirectory(SLIMEVR_IDENTIFIER)?.toFile()?.absoluteFile
 		?: File("").absoluteFile
 	try {
 		LogManager.initialize(dir)
+		TestDebugLog.initialize(dir.toPath())
 	} catch (e1: java.lang.Exception) {
 		e1.printStackTrace()
 	}
 	LogManager.info("Using log folder: $dir")
-	LogManager.info("Running version $VERSION")
+	LogManager.info("Running Slime Diagnostics $VERSION (SlimeVR Server $SLIMEVR_BASE_VERSION)")
 	if (!SystemUtils.isJavaVersionAtLeast(org.apache.commons.lang3.JavaVersion.JAVA_17)) {
 		LogManager.severe("SlimeVR start-up error! A minimum of Java 17 is required.")
 		JOptionPane
@@ -128,23 +146,27 @@ fun main(args: Array<String>) {
 		return
 	}
 
-	val isInstallDisabled = System.getenv("SLIME_SERVER_DISABLE_INSTALLER")?.toInt()
-	if (featureFlags.steam && isInstallDisabled != 1) {
-		val installDrivers = InstallDrivers()
-		installDrivers.runInstaller()
+	if (installerEnabled && currentPlatform == OperatingSystem.WINDOWS &&
+		(featureFlags.steam || Files.isDirectory(Windows.bundledDirectory()))
+	) {
+		// Also handles SteamVR being installed or initialized after Diagnostics.
+		thread(name = "SteamVR driver check", isDaemon = true) { Windows().updateWindows() }
+	} else if (installerEnabled && featureFlags.steam) {
+		InstallDrivers().runInstaller()
 	}
 
-	val configDir = resolveConfig()
+	val configDir = dataDirectory?.resolve(CONFIG_FILENAME)?.absolutePath ?: resolveConfig()
 	LogManager.info("Using config dir: $configDir")
 
 	val configManager = ConfigManager(configDir)
 	configManager.loadConfig()
 
+	val websocketAddress = websocketListenAddress()
 	try {
 		DatagramSocket(configManager.vrConfig.server.trackerPort).close()
-		ServerSocket(21110).close()
+		ServerSocket().use { it.bind(websocketAddress) }
 	} catch (e: IOException) {
-		val message = "SlimeVR start-up error! A required port (${configManager.vrConfig.server.trackerPort} and 21110) is busy. " +
+		val message = "SlimeVR start-up error! A required port (${configManager.vrConfig.server.trackerPort} or ${websocketAddress.port}) is busy. " +
 			"Make sure there is no other instance of SlimeVR Server running."
 		LogManager
 			.severe(message)
@@ -159,10 +181,11 @@ fun main(args: Array<String>) {
 		return
 	}
 	try {
+		val serialHandler = DesktopSerialHandler()
 		val vrServer = VRServer(
 			::provideBridges,
 			{ _ -> featureFlags },
-			{ _ -> DesktopSerialHandler() },
+			{ _ -> serialHandler },
 			{ _ -> DesktopSerialFlashingHandler() },
 			{ _ -> DesktopVRCConfigHandler() },
 			{ _ -> DesktopNetworkProfileChecker() },
@@ -170,27 +193,37 @@ fun main(args: Array<String>) {
 			::tryOpenUri,
 			configManager = configManager,
 		)
+		val trackerMonitor = SlimeTrackerMonitor.attach(vrServer)
+		TestDebugLog.serverStarted()
+		Runtime.getRuntime().addShutdownHook(Thread {
+			trackerMonitor.stopDeepRecording()
+			TestDebugLog.serverStopped("shutdown_hook")
+		})
 		vrServer.start()
 		// Start service for USB HID trackers
-		DesktopHIDManager(
+		val hidManager = DesktopHIDManager(
 			"Sensors HID service",
 		) { tracker: Tracker -> vrServer.registerTracker(tracker) }
+		serialHandler.diagnosticSerial.onVerifiedSlot = hidManager::onVerifiedSlot
 
 		Keybinding(vrServer)
-		val scanner = thread {
-			while (true) {
-				if (readln() == "exit") {
-					vrServer.interrupt()
-					break
-				}
+		val requestedExit = java.util.concurrent.atomic.AtomicBoolean()
+		thread(isDaemon = true) {
+			// Only Electron owns the stdin pipe. Standalone/headless servers
+			// must continue running if launched with stdin redirected to EOF.
+			if (awaitDesktopExit(java.lang.Boolean.getBoolean("slimevr.desktop.exitOnStdinClose"))) {
+				requestedExit.set(true)
+				vrServer.interrupt()
 			}
 		}
 
 		vrServer.join()
-		scanner.join()
+		trackerMonitor.close()
+		TestDebugLog.serverStopped(if (requestedExit.get()) "normal" else "unexpected")
 		LogManager.closeLogger()
 		exitProcess(0)
 	} catch (e: Throwable) {
+		TestDebugLog.serverStopped("error")
 		e.printStackTrace()
 		exitProcess(1)
 	}
@@ -339,6 +372,17 @@ fun tryOpenUri(uri: String) {
 }
 
 const val CONFIG_FILENAME = "vrconfig.yml"
+
+internal fun writeWindowsDriverResult(
+	out: PrintStream,
+	removeDriver: Boolean,
+	manage: (Boolean) -> String = { Windows().manageDriver(it) },
+) {
+	// Windows().manageDriver loads LogManager, whose static initializer redirects System.out.
+	out.println("SLIMEVR_DRIVER_RESULT=" + manage(removeDriver))
+	out.flush()
+}
+
 fun resolveConfig(): String {
 	// If config folder exists, then save config on relative path
 	if (Path("config/").exists()) {

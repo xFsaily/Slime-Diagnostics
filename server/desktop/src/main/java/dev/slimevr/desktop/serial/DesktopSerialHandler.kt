@@ -3,6 +3,10 @@ package dev.slimevr.desktop.serial
 import com.fazecast.jSerialComm.SerialPort
 import com.fazecast.jSerialComm.SerialPortEvent
 import com.fazecast.jSerialComm.SerialPortMessageListener
+import dev.slimevr.desktop.diagnostics.serial.DesktopPorts
+import dev.slimevr.diagnostics.logging.TestDebugLog
+import dev.slimevr.diagnostics.serial.DiagnosticSerialProvider
+import dev.slimevr.diagnostics.serial.DiagnosticSerialService
 import dev.slimevr.serial.SerialHandler
 import dev.slimevr.serial.SerialListener
 import dev.slimevr.tracking.trackers.hid.HIDCommon
@@ -15,15 +19,25 @@ import java.util.*
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.stream.Stream
 import kotlin.concurrent.timerTask
-import kotlin.streams.asSequence
-import kotlin.streams.asStream
 import dev.slimevr.serial.SerialPort as SlimeSerialPort
 
 class SerialPortWrapper(val port: SerialPort) : SlimeSerialPort() {
 	override val portLocation: String
 		get() = port.portLocation
 	override val descriptivePortName: String
-		get() = port.descriptivePortName
+		get() {
+			val name = port.descriptivePortName
+			val systemName = port.systemPortName
+			if (name.isBlank()) return systemName
+			if (
+				systemName.isBlank() ||
+				name.equals(systemName, ignoreCase = true) ||
+				name.endsWith("($systemName)", ignoreCase = true)
+			) {
+				return name
+			}
+			return "$name ($systemName)"
+		}
 
 	override val vendorId: Int
 		get() = port.vendorID
@@ -34,15 +48,24 @@ class SerialPortWrapper(val port: SerialPort) : SlimeSerialPort() {
 
 class DesktopSerialHandler :
 	SerialHandler(),
-	SerialPortMessageListener {
+	SerialPortMessageListener,
+	DiagnosticSerialProvider {
 	private val listeners: MutableList<SerialListener> = CopyOnWriteArrayList()
 	private val getDevicesTimer = Timer("GetDevicesTimer")
 	private var currentPort: SerialPort? = null
+	private val consoleTimer = Timer("SerialConsoleIO", true)
+	override val diagnosticSerial = DiagnosticSerialService(
+		this,
+		{ key -> isConnected && currentPort?.systemPortName.equals(key, ignoreCase = true) },
+		DesktopPorts::scan,
+		DesktopPorts::unlisted,
+	)
 	private var watchingNewDevices = false
 	private var lastKnownPorts = setOf<SerialPortWrapper>()
 
 	init {
 		startWatchingNewDevices()
+		consoleTimer.schedule(timerTask { diagnosticSerial.consoles.poll() }, 50L, 50L)
 	}
 
 	fun startWatchingNewDevices() {
@@ -70,14 +93,8 @@ class DesktopSerialHandler :
 		watchingNewDevices = false
 		getDevicesTimer.cancel()
 		getDevicesTimer.purge()
-	}
-
-	private fun onNewDevice(port: SerialPort) {
-		listeners.forEach { it.onNewSerialDevice(SerialPortWrapper(port)) }
-	}
-
-	private fun onDeviceDel(port: SerialPort) {
-		listeners.forEach { it.onSerialDeviceDeleted(SerialPortWrapper(port)) }
+		consoleTimer.cancel()
+		diagnosticSerial.consoles.closeAll()
 	}
 
 	override fun addListener(channel: SerialListener) {
@@ -92,7 +109,6 @@ class DesktopSerialHandler :
 	override fun openSerial(portLocation: String?, auto: Boolean, autoIncludeHid: Boolean): Boolean {
 		LogManager.info("[SerialHandler] Trying to open: $portLocation, auto: $auto")
 		val ports = SerialPort.getCommPorts()
-		lastKnownPorts = ports.map { SerialPortWrapper(it) }.toSet()
 		val newPort: SerialPort? = ports.find {
 			(!auto && it.portLocation == portLocation) ||
 				(auto && isKnownBoard(SerialPortWrapper(it))) ||
@@ -102,6 +118,10 @@ class DesktopSerialHandler :
 			LogManager.info(
 				"[SerialHandler] No serial ports found to connect to (${ports.size}) total ports",
 			)
+			return false
+		}
+		if (diagnosticSerial.consoles.busy(newPort.systemPortName.uppercase(Locale.ROOT))) {
+			TestDebugLog.record("serial.busy", "port" to newPort.systemPortName)
 			return false
 		}
 		if (isConnected) {
@@ -127,6 +147,7 @@ class DesktopSerialHandler :
 		currentPort?.clearRTS()
 		currentPort?.clearDTR()
 		if (currentPort?.openPort(1000) == false) {
+			TestDebugLog.record("serial.failed", "port" to newPort.systemPortName, "code" to newPort.lastErrorCode)
 			LogManager.warning(
 				"[SerialHandler] Can't open serial port ${currentPort?.descriptivePortName}, last error: ${currentPort?.lastErrorCode}",
 
@@ -135,6 +156,11 @@ class DesktopSerialHandler :
 			return false
 		}
 		currentPort?.addDataListener(this)
+		if (HIDCommon.matchesAny(newPort.vendorID, newPort.productID)) {
+			// Smol starts its USB CDC command console when DTR is asserted.
+			newPort.setDTR()
+		}
+		TestDebugLog.record("serial.opened", "port" to newPort.systemPortName)
 		listeners.forEach { it.onSerialConnected(SerialPortWrapper(currentPort!!)) }
 		LogManager.info("[SerialHandler] Serial port ${newPort.descriptivePortName} is open")
 		return true
@@ -164,6 +190,7 @@ class DesktopSerialHandler :
 	override fun closeSerial() {
 		try {
 			currentPort?.closePort()
+			currentPort?.let { TestDebugLog.record("serial.closed", "port" to it.systemPortName) }
 			listeners.forEach { it.onSerialDisconnected() }
 			LogManager.info(
 				"[SerialHandler] Port ${currentPort?.descriptivePortName} closed okay",
@@ -184,8 +211,10 @@ class DesktopSerialHandler :
 		try {
 			writer.append(serialText).append("\n")
 			writer.flush()
+			TestDebugLog.serialSent(currentPort?.systemPortName, serialText)
 			addLog("-> $serialText\n")
 		} catch (e: IOException) {
+			TestDebugLog.record("serial.write_failed", "port" to currentPort?.systemPortName)
 			addLog("[!] Serial error: ${e.message}\n")
 			LogManager.warning("[SerialHandler] Serial port write error", e)
 		}
@@ -243,19 +272,18 @@ class DesktopSerialHandler :
 	override fun delimiterIndicatesEndOfMessage(): Boolean = true
 
 	override val knownPorts: Stream<SerialPortWrapper>
-		get() = SerialPort.getCommPorts()
-			.asSequence()
-			.map { SerialPortWrapper(it) }
-			.filter { isKnownBoard(it) || HIDCommon.matchesAny(it.vendorId, it.productId) }
-			.asStream()
+		get() = DesktopPorts.scan().stream().map { it.wrapper }
 
 	private fun detectNewPorts() {
 		try {
-			val addDifferences = knownPorts.asSequence() - lastKnownPorts
-			val delDifferences = lastKnownPorts - knownPorts.asSequence().toSet()
-			lastKnownPorts = SerialPort.getCommPorts().map { SerialPortWrapper(it) }.toSet()
-			addDifferences.forEach { onNewDevice(it.port) }
-			delDifferences.forEach { onDeviceDel(it.port) }
+			val snapshot = DesktopPorts.scan()
+			diagnosticSerial.onScan(snapshot.map { it.info })
+			val presentPorts = snapshot.map { it.wrapper }.toSet()
+			val added = presentPorts - lastKnownPorts
+			val removed = lastKnownPorts - presentPorts
+			lastKnownPorts = presentPorts
+			added.forEach { port -> listeners.forEach { it.onNewSerialDevice(port) } }
+			removed.forEach { port -> listeners.forEach { it.onSerialDeviceDeleted(port) } }
 		} catch (e: Throwable) {
 			LogManager
 				.severe("[SerialHandler] Using serial ports is not supported on this platform", e)

@@ -11,6 +11,8 @@ export const IPC_CHANNELS = {
   OPEN_URL: 'open-url',
   OS_STATS: 'os-stats',
   WINDOW_ACTIONS: 'window-actions',
+  WINDOW_CLOSE_REQUEST: 'window-close-request',
+  WINDOW_CLOSE_HANDLED: 'window-close-handled',
   LOG: 'log',
   STORAGE: 'storage',
   OPEN_DIALOG: 'open-dialog',
@@ -26,6 +28,7 @@ export const IPC_CHANNELS = {
 export interface IpcInvokeMap {
   [IPC_CHANNELS.OPEN_URL]: (url: string) => void;
   [IPC_CHANNELS.OS_STATS]: () => Promise<OSStats>;
+  [IPC_CHANNELS.WINDOW_CLOSE_HANDLED]: (id: number) => void;
   [IPC_CHANNELS.WINDOW_ACTIONS]: (
     action: 'close' | 'minimize' | 'toggle-maximize' | 'hide'
   ) => void;

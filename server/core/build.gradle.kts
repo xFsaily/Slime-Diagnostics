@@ -14,16 +14,19 @@ plugins {
 	`java-library`
 }
 
+sourceSets.main { java.srcDir(rootProject.file("diagnostics-protocol/java")) }
+
 // FIXME: Please replace these to Java 11 as that's what they actually are
 kotlin {
+	// JDK 21 cannot read the receiver HID stream (verified with the stock jar too),
+	// so the bytecode targets 17 and runs on the bundled JRE.
 	jvmToolchain {
-		languageVersion.set(JavaLanguageVersion.of(17))
+		languageVersion.set(JavaLanguageVersion.of(21))
 	}
 }
 java {
-	toolchain {
-		languageVersion.set(JavaLanguageVersion.of(17))
-	}
+	sourceCompatibility = JavaVersion.VERSION_17
+	targetCompatibility = JavaVersion.VERSION_17
 }
 tasks.withType<KotlinCompile> {
 	compilerOptions {
@@ -35,6 +38,7 @@ tasks.withType<KotlinCompile> {
 // Set compiler to use UTF-8
 tasks.withType<JavaCompile> {
 	options.encoding = "UTF-8"
+	options.release.set(17)
 }
 tasks.withType<Test> {
 	systemProperty("file.encoding", "UTF-8")
@@ -73,8 +77,8 @@ dependencies {
 	implementation("org.apache.commons:commons-collections4:4.5.0")
 
 	implementation("com.illposed.osc:javaosc-core:0.8")
-	implementation("org.java-websocket:Java-WebSocket:1.+")
-	implementation("com.melloware:jintellitype:1.+")
+	implementation("org.java-websocket:Java-WebSocket:1.6.0")
+	implementation("com.melloware:jintellitype:1.5.6")
 	implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
 
 	// 2.1.1 - of kache cause OSCQuery to fail on android.

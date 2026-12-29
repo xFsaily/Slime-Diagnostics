@@ -1,3 +1,4 @@
+import { diagnosticRoutes } from '@/diagnostics/routes';
 import { ReactNode, useEffect } from 'react';
 import { Navbar } from '@/components/Navbar';
 import { TopBar } from '@/components/TopBar';
@@ -21,6 +22,10 @@ export function SettingSelectorMobile() {
       {
         label: l10n.getString('settings-sidebar-general'),
         value: { url: '/settings/trackers', scrollTo: 'steamvr' },
+      },
+      {
+        label: l10n.getString(diagnosticRoutes.logsLabel),
+        value: { url: diagnosticRoutes.logsPath },
       },
       {
         label: l10n.getString('settings-sidebar-interface'),

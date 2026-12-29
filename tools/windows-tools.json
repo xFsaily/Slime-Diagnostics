@@ -1,0 +1,45 @@
+{
+  "jdk": {
+    "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+    "sha256": "bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2",
+    "root": "jdk-21.0.13.1+2"
+  },
+  "jre": {
+    "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jre_x64_windows_hotspot_17.0.21.1_2.zip",
+    "sha256": "739d8f2fd286dc2736d55cc8c9260980baefd275ad48cda242335bb0f08e0795"
+  },
+  "node": {
+    "url": "https://nodejs.org/dist/v24.18.0/node-v24.18.0-win-x64.zip",
+    "sha256": "0ae68406b42d7725661da979b1403ec9926da205c6770827f33aac9d8f26e821",
+    "root": "node-v24.18.0-win-x64"
+  },
+  "pnpm": {
+    "url": "https://registry.npmjs.org/pnpm/-/pnpm-10.33.0.tgz",
+    "sha256": "bfcc1bcbad279b13a516c446a75b3c58b6904b45d57a1951411015e50b751a80",
+    "root": "package"
+  },
+  "flatc": {
+    "url": "https://github.com/google/flatbuffers/releases/download/v22.10.26/Windows.flatc.binary.zip",
+    "sha256": "3868066aa60e352039038401400277e1665d8f19c49d803e6e5757c78dc075d1"
+  },
+  "steamvr-driver": {
+    "url": "https://github.com/SlimeVR/SlimeVR-OpenVR-Driver/releases/download/v6.0.0/slimevr-openvr-driver-win64.zip",
+    "sha256": "6b86598f1f9285014c89447e6b82c3ef59dae428127437fd06d5b8e1054d632b"
+  },
+  "steamvr-license-mit": {
+    "url": "https://raw.githubusercontent.com/SlimeVR/SlimeVR-OpenVR-Driver/v6.0.0/LICENSE-MIT",
+    "sha256": "2e346fcf6cade89094253b7e9b60dcd46487d317962face924e0719f06500fad"
+  },
+  "steamvr-license-apache": {
+    "url": "https://raw.githubusercontent.com/SlimeVR/SlimeVR-OpenVR-Driver/v6.0.0/LICENSE-APACHE",
+    "sha256": "cf2f7e3362900c6c74e1d21a08075e66e92a6ee33e38e58008ffc9c8224d5d26"
+  },
+  "electron": {
+    "url": "https://github.com/electron/electron/releases/download/v40.9.1/electron-v40.9.1-win32-x64.zip",
+    "sha256": "abb7e7db3cd1147fa11bf43e1654d6000a476ee1a66a4cbd140011b33e1b93c7"
+  },
+  "nsis": {
+    "url": "https://github.com/electron-userland/electron-builder-binaries/releases/download/nsis-3.0.4.1/nsis-3.0.4.1.7z",
+    "sha256": "9877df902530f96357d13a7a31ae2b9df67f48b11ffc9a1700a7c961574ec5fa"
+  }
+}

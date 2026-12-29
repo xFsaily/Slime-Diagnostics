@@ -5,6 +5,7 @@
  * For more details take a look at the Java Libraries chapter in the Gradle
  * User Manual available at https://docs.gradle.org/6.3/userguide/java_library_plugin.html
  */
+import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
@@ -16,14 +17,15 @@ plugins {
 }
 
 kotlin {
+	// JDK 21 cannot read the receiver HID stream (verified with the stock jar too),
+	// so the bytecode targets 17 and runs on the bundled JRE.
 	jvmToolchain {
-		languageVersion.set(JavaLanguageVersion.of(17))
+		languageVersion.set(JavaLanguageVersion.of(21))
 	}
 }
 java {
-	toolchain {
-		languageVersion.set(JavaLanguageVersion.of(17))
-	}
+	sourceCompatibility = JavaVersion.VERSION_17
+	targetCompatibility = JavaVersion.VERSION_17
 }
 tasks.withType<KotlinCompile> {
 	compilerOptions {
@@ -35,9 +37,11 @@ tasks.withType<KotlinCompile> {
 // Set compiler to use UTF-8
 tasks.withType<JavaCompile> {
 	options.encoding = "UTF-8"
+	options.release.set(17)
 }
 tasks.withType<Test> {
 	systemProperty("file.encoding", "UTF-8")
+	useJUnitPlatform()
 }
 tasks.withType<Javadoc> {
 	options.encoding = "UTF-8"
@@ -59,13 +63,33 @@ dependencies {
 
 	implementation("commons-cli:commons-cli:1.11.0")
 	implementation("org.apache.commons:commons-lang3:3.20.0")
+	implementation("com.fasterxml.jackson.core:jackson-databind:2.21.0")
 	implementation("com.google.protobuf:protobuf-java:4.31.1")
-	implementation("net.java.dev.jna:jna:5.+")
-	implementation("net.java.dev.jna:jna-platform:5.+")
+	implementation("net.java.dev.jna:jna:5.19.1")
+	implementation("net.java.dev.jna:jna-platform:5.19.1")
 	implementation("com.fazecast:jSerialComm:2.11.3") {
 		exclude(group = "com.fazecast", module = "android")
 	}
 	implementation("org.hid4java:hid4java:0.8.0")
+	testImplementation(platform("org.junit:junit-bom:6.0.2"))
+	testImplementation("org.junit.jupiter:junit-jupiter")
+	testImplementation("org.junit.platform:junit-platform-launcher")
+}
+
+// Keep the pre-minimization runtime inventory outside the application JAR.
+tasks.register("runtimeInventory") {
+	val artifacts = configurations.runtimeClasspath.get().incoming.artifacts
+	val report = layout.buildDirectory.file("reports/runtime-inventory.tsv")
+	inputs.files(artifacts.artifactFiles)
+	outputs.file(report)
+	doLast {
+		val rows = artifacts.artifacts.mapNotNull { artifact ->
+			val id = artifact.id.componentIdentifier as? org.gradle.api.artifacts.component.ModuleComponentIdentifier
+				?: return@mapNotNull null
+			listOf(id.group, id.module, id.version, artifact.file.absolutePath).joinToString("\t")
+		}
+		report.get().asFile.writeText(rows.sorted().joinToString("\n", postfix = "\n"))
+	}
 }
 
 tasks.shadowJar {
@@ -88,18 +112,12 @@ buildConfig {
 	useKotlinOutput { topLevelConstants = true }
 	packageName("dev.slimevr.desktop")
 
-	val gitCommitHash = providers.exec {
-		commandLine("git", "rev-parse", "--short=8", "HEAD")
-	}.standardOutput.asText.get().trim()
-	val gitVersionTag = providers.exec {
-		commandLine("git", "--no-pager", "tag", "--sort", "-taggerdate", "--points-at", "HEAD")
-	}.standardOutput.asText.get().trim()
-	val gitIsClean = providers.exec {
-		commandLine("git", "status", "--porcelain")
-	}.standardOutput.asText.get().trim().isEmpty()
-	buildConfigField("String", "GIT_COMMIT_HASH", "\"${gitCommitHash}\"")
-	buildConfigField("String", "GIT_VERSION_TAG", "\"${gitVersionTag}\"")
-	buildConfigField("boolean", "GIT_CLEAN", gitIsClean.toString())
+	// Desktop, renderer and installer share one Diagnostics release version.
+	val metadata = JsonSlurper().parse(rootProject.file("gui/package.json")) as Map<*, *>
+	val release = metadata["version"] as String
+	val upstream = metadata["slimevrBaseVersion"] as String
+	buildConfigField("String", "DIAGNOSTICS_VERSION", "\"$release\"")
+	buildConfigField("String", "SLIMEVR_BASE_VERSION", "\"$upstream\"")
 }
 
 tasks.run<JavaExec> {

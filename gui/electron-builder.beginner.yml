@@ -1,0 +1,55 @@
+appId: dev.slimevr.SlimeVR.Beginner
+productName: Slime Diagnostics
+extraMetadata:
+  description: A community build based on SlimeVR Server with USB, firmware, and wireless tracker diagnostics
+
+directories:
+  output: ../build/beginner/windows-installer/artifacts
+electronDist: ../build/beginner/windows-installer/electron-x64
+electronLanguages:
+  - zh-CN
+  - en-US
+asar: true
+asarUnpack:
+  - out/main/test-debug-worker-*.js
+  - out/main/test-debug-worker-*.mjs
+  - out/main/chunks/*.jar
+files:
+  - out/**/*
+  - package.json
+
+win:
+  target:
+    - target: dir
+      arch: x64
+  icon: electron/resources/icons/icon.ico
+  extraResources:
+    - from: ../server/desktop/build/libs/slimevr.jar
+      to: slimevr.jar
+    - from: ../build/beginner/jre
+      to: jre
+    - from: ../build/beginner/windows-installer/steamvr
+      to: .
+    - from: ../server/core/resources
+      to: .
+    - from: dev
+      to: beginner
+      filter:
+        - beginner-usb.ps1
+        - beginner-uf2.ps1
+    - from: ../LICENSE-APACHE
+      to: licenses/LICENSE-APACHE
+    - from: ../LICENSE-MIT
+      to: licenses/LICENSE-MIT
+    - from: public/licenses/assets
+      to: licenses/assets
+    - from: ../build/software-licenses
+      to: licenses/software
+    - from: ../solarxr-protocol/LICENSE-MIT
+      to: licenses/SolarXR/LICENSE-MIT
+    - from: ../solarxr-protocol/LICENSE-APACHE
+      to: licenses/SolarXR/LICENSE-APACHE
+    - from: ../server/core/src/main/java/io/github/axisangles/ktmath/LICENSE-MIT
+      to: licenses/ktmath/LICENSE-MIT
+    - from: ../server/core/src/main/java/io/github/axisangles/ktmath/LICENSE-APACHE
+      to: licenses/ktmath/LICENSE-APACHE

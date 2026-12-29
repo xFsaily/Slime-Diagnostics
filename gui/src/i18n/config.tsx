@@ -18,7 +18,7 @@ import { langs } from './names';
 import { useElectron } from '@/hooks/electron';
 
 export const defaultNS = 'translation';
-export const DEFAULT_LOCALE = 'en';
+export const DEFAULT_LOCALE = 'zh-Hans';
 
 // Fetch translation file
 async function fetchMessages(locale: string): Promise<[string, string]> {

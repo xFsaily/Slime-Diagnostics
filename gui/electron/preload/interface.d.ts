@@ -1,3 +1,4 @@
+import type { DiagnosticDesktopAPI } from '@/diagnostics/desktop-api';
 import {
   OpenDialogOptions,
   OpenDialogReturnValue,
@@ -38,14 +39,15 @@ export type DiscordPresence =
   | { enable: false }
   | { enable: true; activity: string; iconText: string | undefined };
 
-export interface IElectronAPI {
+export interface IElectronAPI extends DiagnosticDesktopAPI {
   onServerStatus: (cb: (data: ServerStatusEvent) => void) => () => void;
   openUrl: (url: string) => Promise<void>;
   osStats: () => Promise<OSStats>;
   openLogsFolder: () => Promise<void>;
   openConfigFolder: () => Promise<void>;
-  close: () => void;
-  hide: () => void;
+  close: () => Promise<void>;
+  onCloseRequest: (callback: () => Promise<void>) => () => void;
+  hide: () => Promise<void>;
   minimize: () => void;
   toggleMaximize: () => void;
   showDecorations: (decorations: boolean) => void;

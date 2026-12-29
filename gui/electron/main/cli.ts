@@ -18,5 +18,6 @@ if (process.platform === 'linux') {
   program.addOption(noUdevOption);
 }
 
-program.parse(process.argv);
+// Packaged Electron starts with [executable, ...flags], development adds the app path.
+program.parse(process.argv, { from: 'electron' });
 export const options = program.opts();

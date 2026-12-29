@@ -1,8 +1,24 @@
+import { diagnosticBridge } from '../diagnostics/bridge';
 import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
 import { IElectronAPI, ServerStatusEvent } from './interface';
 import { IPC_CHANNELS } from '../shared';
 
+let requestClose: (() => Promise<void>) | undefined;
+ipcRenderer.on(IPC_CHANNELS.WINDOW_CLOSE_REQUEST, async (_, id: number) => {
+  try {
+    if (!requestClose) {
+      await ipcRenderer.invoke(IPC_CHANNELS.WINDOW_ACTIONS, 'close');
+      return;
+    }
+    await requestClose();
+    await ipcRenderer.invoke(IPC_CHANNELS.WINDOW_CLOSE_HANDLED, id);
+  } catch {
+    // No acknowledgement. The main process handles a failed or frozen renderer.
+  }
+});
+
 contextBridge.exposeInMainWorld('electronAPI', {
+  ...diagnosticBridge((channel, ...args) => ipcRenderer.invoke(channel, ...args)),
   onServerStatus: (callback) => {
     const subscription = (_event: IpcRendererEvent, value: ServerStatusEvent) =>
       callback(value);
@@ -12,6 +28,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   openUrl: (url) => ipcRenderer.invoke(IPC_CHANNELS.OPEN_URL, url),
   osStats: () => ipcRenderer.invoke(IPC_CHANNELS.OS_STATS),
   close: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOW_ACTIONS, 'close'),
+  onCloseRequest: (callback) => {
+    requestClose = callback;
+    return () => {
+      if (requestClose === callback) requestClose = undefined;
+    };
+  },
   hide: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOW_ACTIONS, 'hide'),
   minimize: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOW_ACTIONS, 'minimize'),
   toggleMaximize: () =>

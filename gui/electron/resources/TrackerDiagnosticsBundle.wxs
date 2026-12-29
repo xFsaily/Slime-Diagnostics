@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi"
+     xmlns:bal="http://schemas.microsoft.com/wix/BalExtension">
+  <Bundle Name="Slime Diagnostics"
+          Version="$(var.AppVersion).0"
+          Manufacturer="Slime Diagnostics Community"
+          UpgradeCode="{C3D4A410-6F6E-451C-9523-BDF8B0049D36}"
+          IconSourceFile="$(var.Icon)"
+          DisableModify="yes">
+    <Variable Name="InstallFolder" Type="string" Value="" bal:Overridable="yes" />
+    <BootstrapperApplicationRef Id="WixStandardBootstrapperApplication.RtfLicense">
+      <bal:WixStandardBootstrapperApplication LicenseFile="$(var.License)" LogoFile="$(var.Logo)" />
+    </BootstrapperApplicationRef>
+    <Chain>
+      <MsiPackage Id="TrackerDiagnostics" SourceFile="$(var.Msi)" Compressed="yes" DisplayInternalUI="yes">
+        <MsiProperty Name="INSTALLFOLDER" Value="[InstallFolder]" />
+      </MsiPackage>
+    </Chain>
+  </Bundle>
+</Wix>

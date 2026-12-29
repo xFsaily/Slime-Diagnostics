@@ -1,3 +1,4 @@
+import { diagnosticRoutes } from '@/diagnostics/routes';
 import { Localized, useLocalization } from '@fluent/react';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -57,6 +58,7 @@ export function SerialDetectionModal() {
           '/settings/serial',
           '/onboarding/connect-trackers',
           '/settings/firmware-tool',
+          diagnosticRoutes.devices,
         ].includes(pathname) &&
         device?.type !== SerialDeviceType.HID_RECEIVER
       ) {

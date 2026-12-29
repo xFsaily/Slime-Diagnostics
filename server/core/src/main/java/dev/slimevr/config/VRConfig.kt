@@ -43,6 +43,7 @@ class VRConfig {
 	val stayAlignedConfig = StayAlignedConfig()
 
 	val hidConfig = HIDConfig()
+	val smolReceiverNames: MutableMap<String, String> = HashMap()
 
 	@JsonDeserialize(using = TrackerConfigMapDeserializer::class)
 	@JsonSerialize(keyUsing = StdKeySerializers.StringKeySerializer::class)
@@ -92,6 +93,20 @@ class VRConfig {
 	}
 
 	fun getTrackers(): Map<String, TrackerConfig> = trackers
+
+	fun saveSmolTrackerCustomName(trackerName: String, customName: String?) {
+		if (customName != null) {
+			trackers.getOrPut(trackerName) {
+				// Match TrackerConfig(tracker) when saving a name before the IMU registers.
+				TrackerConfig().apply {
+					allowDriftCompensation = true
+					shouldHaveMagEnabled = true
+				}
+			}.customName = customName
+		} else {
+			trackers[trackerName]?.customName = null
+		}
+	}
 
 	fun getBridges(): Map<String, BridgeConfig> = bridges
 

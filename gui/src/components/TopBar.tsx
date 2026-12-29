@@ -1,4 +1,4 @@
-import { ReactNode, useContext, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, useMatch } from 'react-router-dom';
 import {
   RpcMessage,
@@ -10,11 +10,9 @@ import { useWebsocketAPI } from '@/hooks/websocket-api';
 import { CloseIcon } from './commons/icon/CloseIcon';
 import { MaximiseIcon } from './commons/icon/MaximiseIcon';
 import { MinimiseIcon } from './commons/icon/MinimiseIcon';
-import { SlimeVRIcon } from './commons/icon/SimevrIcon';
 import { ProgressBar } from './commons/ProgressBar';
 import { Typography } from './commons/Typography';
-import { DownloadIcon } from './commons/icon/DownloadIcon';
-import { DOCS_SITE, GH_REPO, VersionContext } from '@/App';
+import { DOCS_SITE } from '@/App';
 import classNames from 'classnames';
 import { QuestionIcon } from './commons/icon/QuestionIcon';
 import { useBreakpoint } from '@/hooks/breakpoint';
@@ -29,18 +27,8 @@ import { openUrl } from '@/hooks/crossplatform';
 
 export function VersionTag() {
   return (
-    <div
-      className={classNames(
-        'flex justify-around flex-col text-standard-bold',
-        'text-status-success bg-status-success bg-opacity-20 rounded-lg',
-        'px-3 select-text cursor-pointer'
-      )}
-      onClick={() => {
-        const url = `https://github.com/${GH_REPO}/releases`;
-        openUrl(url);
-      }}
-    >
-      {(__VERSION_TAG__ || __COMMIT_HASH__) + (__GIT_CLEAN__ ? '' : '-dirty')}
+    <div className="flex justify-around flex-col text-standard-bold text-status-success bg-status-success bg-opacity-20 rounded-lg px-3 select-text">
+      {__VERSION_TAG__}
     </div>
   );
 }
@@ -53,10 +41,9 @@ export function TopBar({
 }) {
   const electron = useElectron();
   const { isMobile } = useBreakpoint('mobile');
-  const { useRPCPacket, sendRPCPacket } = useWebsocketAPI();
+  const { useRPCPacket, sendRPCPacket, isConnected } = useWebsocketAPI();
   const connectedIMUTrackers = useAtomValue(connectedIMUTrackersAtom);
-  const { config, setConfig, saveConfig } = useConfig();
-  const version = useContext(VersionContext);
+  const { config, setConfig } = useConfig();
   const [localIp, setLocalIp] = useState<string | null>(null);
   const [showConnectedTrackersWarning, setConnectedTrackerWarning] =
     useState(false);
@@ -65,28 +52,25 @@ export function TopBar({
     path: '/settings/*',
   });
 
-  const closeApp = async () => {
+  const closeApp = () => {
     if (!electron.isElectron) throw 'no electron';
-
-    await saveConfig();
-    electron.api.close();
+    // The main process saves both stores with a deadline on every quit path.
+    return electron.api.close();
   };
 
-  const tryCloseApp = async (dontTray = false) => {
-    if (!electron.isElectron) throw 'no electron';
-
-    if (config?.useTray === null) {
+  const tryCloseApp = async (useTray = config?.useTray) => {
+    if (!electron.isElectron) return;
+    if (!isConnected) {
+      await closeApp();
+    } else if (useTray == null) {
       setShowTrayOrExitModal(true);
-      return;
-    }
-
-    if (config?.useTray && !dontTray) {
-      electron.api.hide();
+    } else if (useTray) {
+      await electron.api.hide();
     } else if (
       config?.connectedTrackersWarning &&
-      connectedIMUTrackers.filter(
+      connectedIMUTrackers.some(
         (t) => t.tracker.status !== TrackerStatus.TIMED_OUT
-      ).length > 0
+      )
     ) {
       setConnectedTrackerWarning(true);
     } else {
@@ -94,36 +78,13 @@ export function TopBar({
     }
   };
 
-  // useEffect(() => {
-  //   if (!electron.isElectron) return;
-
-  //   const unlistenTrayClose = listen('try-close', async () => {
-  //     const window = getCurrentWindow();
-  //     await window.show();
-  //     await window.requestUserAttention(UserAttentionType.Critical);
-  //     await window.setFocus();
-  //     if (isTrayAvailable) await invoke('update_tray_text');
-  //     await tryCloseApp(true);
-  //   });
-
-  //   const unlistenCloseRequested = getCurrentWindow().listen(
-  //     TauriEvent.WINDOW_CLOSE_REQUESTED,
-  //     async (data) => {
-  //       const ev = new CloseRequestedEvent(data);
-  //       ev.preventDefault();
-  //       await tryCloseApp();
-  //     }
-  //   );
-
-  //   return () => {
-  //     unlistenTrayClose.then((fn) => fn());
-  //     unlistenCloseRequested.then((fn) => fn());
-  //   };
-  // }, [
-  //   config?.useTray,
-  //   config?.connectedTrackersWarning,
-  //   JSON.stringify(connectedIMUTrackers.map((t) => t.tracker.status)),
-  // ]);
+  // Native close requests (including Alt+F4) follow the title-bar preference.
+  const closeRequest = useRef(tryCloseApp);
+  useLayoutEffect(() => {
+    closeRequest.current = tryCloseApp;
+  });
+  const api = electron.isElectron ? electron.api : undefined;
+  useEffect(() => api?.onCloseRequest(() => closeRequest.current()), [api]);
 
   useEffect(() => {
     sendRPCPacket(RpcMessage.ServerInfosRequest, new ServerInfosRequestT());
@@ -148,7 +109,13 @@ export function TopBar({
                   to="/"
                   className="flex justify-around flex-col select-all"
                 >
-                  <SlimeVRIcon />
+                  <img
+                    src="/logo192.png"
+                    width={32}
+                    height={32}
+                    alt="Slime Diagnostics"
+                    draggable={false}
+                  />
                 </NavLink>
               )}
               {!isMobile && (
@@ -156,7 +123,7 @@ export function TopBar({
                   className={classNames('flex justify-around flex-col')}
                   data-electron-drag-region
                 >
-                  <Typography>SlimeVR</Typography>
+                  <Typography>Slime Diagnostics</Typography>
                 </div>
               )}
               {(!doesMatchSettings || !isMobile) && <VersionTag />}
@@ -168,21 +135,6 @@ export function TopBar({
                   )}
                 >
                   {localIp || 'unknown local ip'}
-                </div>
-              )}
-
-              {version && electron.isElectron && (
-                <div
-                  className="cursor-pointer"
-                  onClick={() => {
-                    const url =
-                      electron.data().os.type === 'windows'
-                        ? 'https://slimevr.dev/download'
-                        : `https://github.com/${GH_REPO}/releases/latest`;
-                    openUrl(url);
-                  }}
-                >
-                  <DownloadIcon />
                 </div>
               )}
             </div>
@@ -228,6 +180,7 @@ export function TopBar({
               <>
                 <div
                   className="flex items-center justify-center hover:bg-background-60 rounded-full w-7 h-7"
+                  data-window-action="minimize"
                   onClick={() => electron.api.minimize()}
                 >
                   <MinimiseIcon />
@@ -240,6 +193,7 @@ export function TopBar({
                 </div>
                 <div
                   className="flex items-center justify-center hover:bg-background-60 rounded-full w-7 h-7"
+                  data-window-action="close"
                   onClick={() => tryCloseApp()}
                 >
                   <CloseIcon />
@@ -261,20 +215,7 @@ export function TopBar({
             await setConfig({ useTray });
             setShowTrayOrExitModal(false);
 
-            // Doing this in here just in case config doesn't get updated in time
-            if (useTray) {
-              electron.api.minimize();
-              // await invoke('update_tray_text');
-            } else if (
-              config?.connectedTrackersWarning &&
-              connectedIMUTrackers.filter(
-                (t) => t.tracker.status !== TrackerStatus.TIMED_OUT
-              ).length > 0
-            ) {
-              setConnectedTrackerWarning(true);
-            } else {
-              await closeApp();
-            }
+            await tryCloseApp(useTray);
           }}
           cancel={() => setShowTrayOrExitModal(false)}
         />

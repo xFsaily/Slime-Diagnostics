@@ -2,6 +2,18 @@ cmake_minimum_required(VERSION 3.26)
 
 project(SlimeVR-Bindings-Provider)
 
+if(WIN32)
+    # Built alongside the other Windows binaries, embedded only by the installers.
+    add_executable(DiagnosticsFileCheck WIN32
+        "../gui/electron/resources/windows-file-check.cpp")
+    target_link_libraries(DiagnosticsFileCheck PRIVATE Rstrtmgr Shell32)
+    set_target_properties(DiagnosticsFileCheck PROPERTIES
+        CXX_STANDARD 17 MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    if(MSVC)
+        target_compile_options(DiagnosticsFileCheck PRIVATE /utf-8)
+    endif()
+endif()
+
 set(SOLARXR_PROTOCOL_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../solarxr-protocol")
 set(FLATBUFFERS_GENERATED_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../solarxr-protocol/protocol/cpp")
 
@@ -33,7 +45,21 @@ else()
     message(FATAL_ERROR "Unknown/unsupported platform")
 endif()
 
-set(OPENVR_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/openvr")
+# Official server v21.1.0 gitlinks. Only consume headers and the OpenVR SDK;
+# neither dependency should add its own targets to the bindings build.
+include(FetchContent)
+FetchContent_Declare(svr_flatbuffers
+    URL https://codeload.github.com/google/flatbuffers/zip/203241ed3275625c8a25c4a1e7b86e3c0289c488
+    URL_HASH SHA256=01eaa0e46710fc7e51339ab21a6d886947b7eaec9856ff4f216529b6f2c378af
+    TLS_VERIFY ON
+    SOURCE_SUBDIR unused-headers-only)
+FetchContent_Declare(svr_openvr
+    URL https://codeload.github.com/ValveSoftware/openvr/zip/91825305130f446f82054c1ec3d416321ace0072
+    URL_HASH SHA256=f4ec6f80c2520399fcd7b45ff4578fca844fcf975564d23267f2a57e949213aa
+    TLS_VERIFY ON
+    SOURCE_SUBDIR unused-sdk-only)
+FetchContent_MakeAvailable(svr_flatbuffers svr_openvr)
+set(OPENVR_ROOT "${svr_openvr_SOURCE_DIR}")
 
 message(STATUS "OpenVR library search path: ${OPENVR_ROOT}/lib/${PLATFORM_NAME}${PROCESSOR_ARCH}")
 find_library(OPENVR_LIBRARY NAMES openvr_api REQUIRED PATHS "${OPENVR_ROOT}/lib/${PLATFORM_NAME}${PROCESSOR_ARCH}/" NO_DEFAULT_PATH)
@@ -47,7 +73,7 @@ add_executable("${PROJECT_NAME}"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp"
 )
 set_target_properties("${PROJECT_NAME}" PROPERTIES CXX_STANDARD 23)
-target_include_directories("${PROJECT_NAME}" PRIVATE "${SOLARXR_PROTOCOL_ROOT}/lib/flatbuffers/include" "${SOLARXR_PROTOCOL_ROOT}/lib/flatbuffers/" "${FLATBUFFERS_GENERATED_ROOT}/include" "${CMAKE_CURRENT_SOURCE_DIR}/include" "${OPENVR_ROOT}/headers")
+target_include_directories("${PROJECT_NAME}" PRIVATE "${svr_flatbuffers_SOURCE_DIR}/include" "${svr_flatbuffers_SOURCE_DIR}" "${FLATBUFFERS_GENERATED_ROOT}/include" "${CMAKE_CURRENT_SOURCE_DIR}/include" "${OPENVR_ROOT}/headers")
 target_link_libraries("${PROJECT_NAME}" PRIVATE "${OPENVR_LIBRARY}")
 
 if(LINUX)

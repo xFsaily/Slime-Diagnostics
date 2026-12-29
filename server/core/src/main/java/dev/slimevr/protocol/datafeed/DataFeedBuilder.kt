@@ -1,6 +1,7 @@
 package dev.slimevr.protocol.datafeed
 
 import com.google.flatbuffers.FlatBufferBuilder
+import dev.slimevr.diagnostics.hid.HidBinding
 import dev.slimevr.guards.ServerGuards
 import dev.slimevr.tracking.processor.Bone
 import dev.slimevr.tracking.processor.skeleton.HumanSkeleton
@@ -13,6 +14,8 @@ import dev.slimevr.tracking.trackers.udp.MagnetometerStatus
 import dev.slimevr.tracking.trackers.udp.UDPDevice
 import io.github.axisangles.ktmath.Quaternion
 import io.github.axisangles.ktmath.Vector3
+import java.nio.ByteBuffer
+import java.util.function.Consumer
 import solarxr_protocol.data_feed.DataFeedUpdate
 import solarxr_protocol.data_feed.device_data.DeviceData
 import solarxr_protocol.data_feed.device_data.DeviceDataMaskT
@@ -29,8 +32,6 @@ import solarxr_protocol.datatypes.hardware_info.HardwareInfo
 import solarxr_protocol.datatypes.hardware_info.HardwareStatus
 import solarxr_protocol.datatypes.math.Quat
 import solarxr_protocol.datatypes.math.Vec3f
-import java.nio.ByteBuffer
-import java.util.function.Consumer
 
 fun createHardwareInfo(fbb: FlatBufferBuilder, device: Device): Int {
 	val nameOffset = if (device.firmwareVersion != null) {
@@ -139,9 +140,7 @@ fun createTrackerInfos(
 	TrackerInfo.addIsComputed(fbb, tracker.isComputed)
 	TrackerInfo.addDisplayName(fbb, displayNameOffset)
 	TrackerInfo.addCustomName(fbb, customNameOffset)
-	if (tracker.imuType != null) {
-		TrackerInfo.addImuType(fbb, tracker.imuType.getSolarType())
-	}
+	tracker.imuType?.let { TrackerInfo.addImuType(fbb, it.getSolarType()) }
 
 	// TODO need support: TrackerInfo.addPollRate(fbb, tracker.);
 	if (tracker.isImu()) {
@@ -340,9 +339,7 @@ fun createDeviceData(
 	if (tracker.signalStrength != null) {
 		HardwareStatus.addRssi(fbb, tracker.signalStrength!!.toShort())
 	}
-	if (tracker.packetLoss != null) {
-		HardwareStatus.addPacketLoss(fbb, tracker.packetLoss!!)
-	}
+	tracker.packetLoss?.let { HardwareStatus.addPacketLoss(fbb, it) }
 	if (tracker.packetsLost != null) {
 		HardwareStatus.addPacketsLost(fbb, tracker.packetsLost!!)
 	}
@@ -412,13 +409,17 @@ fun createDevicesData(
 	if (deviceDataMaskT == null) return 0
 
 	val devicesDataOffsets = IntArray(devices.size)
+	var count = 0
 	for (i in devices.indices) {
 		val device = devices[i]
-		devicesDataOffsets[i] =
+		if (device is HidBinding && !device.published) continue
+		devicesDataOffsets[count++] =
 			createDeviceData(fbb, device.id, deviceDataMaskT, device)
 	}
 
-	return DataFeedUpdate.createDevicesVector(fbb, devicesDataOffsets)
+	DataFeedUpdate.startDevicesVector(fbb, count)
+	for (i in count - 1 downTo 0) fbb.addOffset(devicesDataOffsets[i])
+	return fbb.endVector()
 }
 
 fun createBonesData(

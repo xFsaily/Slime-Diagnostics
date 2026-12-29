@@ -36,41 +36,76 @@ const isSlime = ({ device }: FlatDeviceTracker) =>
 const getTrackerName = ({ tracker }: FlatDeviceTracker) =>
   tracker?.info?.customName?.toString() || '';
 
+interface TrackerNameDisplay {
+  name?: string;
+  badge?: ReactNode;
+  hideUnassignedIcon?: boolean;
+}
+
 export function TrackerNameCell({
   tracker,
   warning,
+  display,
 }: {
   tracker: TrackerDataT;
   warning: TrackingChecklistStepT | boolean;
+  display?: TrackerNameDisplay;
 }) {
   const { useName } = useTracker(tracker);
-
-  const name = useName();
+  const defaultName = useName();
+  const name = display?.name ?? defaultName;
+  const hideIcon =
+    display?.hideUnassignedIcon &&
+    (tracker.info?.bodyPart ?? BodyPart.NONE) === BodyPart.NONE;
 
   return (
-    <div className="flex gap-2">
-      <div className="flex flex-col justify-center items-center fill-background-10 relative">
-        {warning && (
-          <div className="absolute -left-2 -top-1 text-status-warning ">
+    <div className="flex min-w-0 gap-2">
+      {hideIcon ? (
+        warning && (
+          <span className="flex shrink-0 items-center text-status-warning">
             <WarningIcon width={16} />
+          </span>
+        )
+      ) : (
+        <div className="relative flex shrink-0 flex-col items-center justify-center fill-background-10">
+          {warning && (
+            <div className="absolute -left-2 -top-1 text-status-warning">
+              <WarningIcon width={16} />
+            </div>
+          )}
+          <div
+            className={classNames(
+              'border-[2px] border-opacity-80 rounded-md overflow-clip',
+              warning ? 'border-status-warning' : 'border-transparent'
+            )}
+          >
+            <BodyPartIcon bodyPart={tracker.info?.bodyPart} />
           </div>
-        )}
+        </div>
+      )}
+      <div className="flex min-w-0 flex-col flex-grow">
         <div
           className={classNames(
-            'border-[2px] border-opacity-80 rounded-md overflow-clip',
-            {
-              'border-status-warning': warning,
-              'border-transparent': !warning,
-            }
+            'flex min-w-0 items-center gap-x-2',
+            display && 'flex-wrap'
           )}
         >
-          <BodyPartIcon bodyPart={tracker.info?.bodyPart} />
+          <div
+            className={classNames(
+              'min-w-0',
+              display ? '[overflow-wrap:anywhere]' : '[&>p]:truncate'
+            )}
+            title={display?.name}
+          >
+            <Typography
+              bold
+              whitespace={display ? 'whitespace-normal' : 'whitespace-nowrap'}
+            >
+              {name}
+            </Typography>
+          </div>
+          {display?.badge}
         </div>
-      </div>
-      <div className="flex flex-col flex-grow">
-        <Typography bold whitespace="whitespace-nowrap">
-          {name}
-        </Typography>
         <TrackerStatus status={tracker.status} />
       </div>
     </div>
@@ -138,7 +173,7 @@ function Cell({
   last?: boolean;
   show?: boolean;
 }) {
-  const { tracker } = useContext(TrackerRowProvider);
+  const { tracker, flexibleHeight } = useContext(TrackerRowProvider);
   const { useVelocity } = useTracker(tracker);
 
   const velocity = useVelocity();
@@ -155,7 +190,8 @@ function Cell({
         }}
         className={classNames(
           { 'rounded-l-md ml-3': first, 'rounded-r-md mr-3': last },
-          'bg-background-60 group-hover:bg-background-50 hover:cursor-pointer p-2 h-[50px] flex items-center'
+          'bg-background-60 group-hover:bg-background-50 hover:cursor-pointer p-2 flex items-center',
+          flexibleHeight ? 'h-full min-h-[50px]' : 'h-[50px]'
         )}
       >
         {children}
@@ -164,18 +200,23 @@ function Cell({
   );
 }
 
-const TrackerRowProvider = createContext<FlatDeviceTracker>(undefined as never);
+const TrackerRowProvider = createContext<{
+  tracker: TrackerDataT;
+  flexibleHeight: boolean;
+}>(undefined as never);
 
 function Row({
   data,
   highlightedTrackers,
   clickedTracker,
   gridTemplateColumns,
+  nameDisplay,
 }: {
   data: FlatDeviceTracker;
   highlightedTrackers: highlightedTrackers | undefined;
   clickedTracker: (tracker: TrackerDataT) => void;
   gridTemplateColumns: string;
+  nameDisplay?: TrackerNameDisplay;
 }) {
   const { config } = useConfig();
   const fontColor = config?.devSettings?.highContrast ? 'primary' : 'secondary';
@@ -191,12 +232,16 @@ function Row({
     ) && highlightedTrackers.step;
 
   return (
-    <TrackerRowProvider.Provider value={data}>
-      <div className="relative z-10">
-        <div className="absolute top-2 left-5">
-          <FirmwareIcon tracker={tracker} device={device} />
+    <TrackerRowProvider.Provider
+      value={{ tracker, flexibleHeight: !!nameDisplay }}
+    >
+      {!nameDisplay && (
+        <div className="relative z-10">
+          <div className="absolute top-2 left-5">
+            <FirmwareIcon tracker={tracker} device={device} />
+          </div>
         </div>
-      </div>
+      )}
       <Tooltip
         disabled={!warning}
         preferedDirection="top"
@@ -212,12 +257,19 @@ function Row({
       >
         <>
           <div
-            className="group grid items-center"
+            className={classNames('group grid', !nameDisplay && 'items-center')}
             style={{ gridTemplateColumns }}
             onClick={() => clickedTracker(tracker)}
           >
             <Cell first>
-              <TrackerNameCell tracker={tracker} warning={warning} />
+              {nameDisplay && (
+                <FirmwareIcon tracker={tracker} device={device} inline />
+              )}
+              <TrackerNameCell
+                tracker={tracker}
+                warning={warning}
+                display={nameDisplay}
+              />
             </Cell>
             <Cell>
               <Typography color={fontColor}>
@@ -307,33 +359,39 @@ function Row({
 export function TrackersTable({
   flatTrackers,
   clickedTracker,
+  getNameDisplay,
+  preserveOrder = false,
 }: {
   clickedTracker: (tracker: TrackerDataT) => void;
   flatTrackers: FlatDeviceTracker[];
+  getNameDisplay?: (data: FlatDeviceTracker) => TrackerNameDisplay;
+  preserveOrder?: boolean;
 }) {
   const { config } = useConfig();
   const { highlightedTrackers } = useTrackingChecklist();
 
   const filteringEnabled =
     config?.debug && config?.devSettings?.filterSlimesAndHMD;
-  const sortingEnabled = config?.debug && config?.devSettings?.sortByName;
+  const sortingEnabled =
+    !preserveOrder && config?.debug && config?.devSettings?.sortByName;
 
   const filteredSortedTrackers = useMemo(() => {
     const list = filteringEnabled
       ? flatTrackers.filter((t) => isHMD(t) || isSlime(t))
       : flatTrackers;
 
-    if (sortingEnabled) {
-      list.sort((a, b) => getTrackerName(a).localeCompare(getTrackerName(b)));
-    }
-    return list;
+    if (!sortingEnabled) return list;
+    return [...list].sort((a, b) =>
+      getTrackerName(a).localeCompare(getTrackerName(b))
+    );
   }, [flatTrackers, filteringEnabled, sortingEnabled]);
 
   const moreInfo = config?.devSettings?.moreInfo;
+  const hasNameBadges = !!getNameDisplay;
 
   const gridTemplateColumns = useMemo(() => {
     const cols = [
-      'minmax(15rem, 1.5fr)', // Name
+      hasNameBadges ? 'minmax(19rem, 1.5fr)' : 'minmax(15rem, 1.5fr)', // Name
       '9rem', // Type
       '9rem', // Battery
       '9rem', // Ping (w-24)
@@ -350,7 +408,7 @@ export function TrackersTable({
     }
 
     return cols.join(' ');
-  }, [config?.devSettings?.preciseRotation, moreInfo]);
+  }, [config?.devSettings?.preciseRotation, moreInfo, hasNameBadges]);
 
   return (
     <div className="w-full overflow-x-auto py-2 px-2">
@@ -376,15 +434,21 @@ export function TrackersTable({
           />
         </div>
         <div className="flex flex-col gap-y-0">
-          {filteredSortedTrackers.map((data, index) => (
-            <Row
-              key={index}
-              clickedTracker={clickedTracker}
-              data={data}
-              highlightedTrackers={highlightedTrackers}
-              gridTemplateColumns={gridTemplateColumns}
-            />
-          ))}
+          {filteredSortedTrackers.map((data, index) => {
+            const id = data.tracker.trackerId;
+            return (
+              <Row
+                key={
+                  id?.deviceId ? `${id.deviceId.id}:${id.trackerNum}` : index
+                }
+                clickedTracker={clickedTracker}
+                data={data}
+                highlightedTrackers={highlightedTrackers}
+                gridTemplateColumns={gridTemplateColumns}
+                nameDisplay={getNameDisplay?.(data)}
+              />
+            );
+          })}
         </div>
       </div>
     </div>

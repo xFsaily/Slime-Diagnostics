@@ -10,6 +10,7 @@ import dev.slimevr.VRServer
 import dev.slimevr.android.serial.AndroidSerialHandler
 import dev.slimevr.android.tracking.trackers.hid.AndroidHIDManager
 import dev.slimevr.config.ConfigManager
+import dev.slimevr.diagnostics.logging.TestDebugLog
 import dev.slimevr.tracking.trackers.Tracker
 import io.eiren.util.logging.LogManager
 import java.io.File
@@ -25,6 +26,7 @@ fun startVRServer(activity: AppCompatActivity) {
 	thread(start = true, name = "Main VRServer Thread") {
 		try {
 			LogManager.initialize(activity.filesDir)
+			TestDebugLog.initialize(activity.filesDir.toPath())
 		} catch (e1: java.lang.Exception) {
 			e1.printStackTrace()
 		}

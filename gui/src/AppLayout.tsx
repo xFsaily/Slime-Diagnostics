@@ -1,3 +1,4 @@
+import { diagnosticLaunch } from './diagnostics/routes';
 import { useLayoutEffect } from 'react';
 import { useConfig } from './hooks/config';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -6,6 +7,7 @@ export function AppLayout() {
   const { config } = useConfig();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { startAtHome } = diagnosticLaunch(window.location.search);
 
   useLayoutEffect(() => {
     if (!config) return;
@@ -31,12 +33,13 @@ export function AppLayout() {
   useLayoutEffect(() => {
     if (
       config &&
+      !startAtHome &&
       !config.doneOnboarding &&
       !pathname.startsWith('/onboarding/')
     ) {
       navigate('/onboarding/home');
     }
-  }, [config]);
+  }, [config, startAtHome]);
 
   return (
     <>

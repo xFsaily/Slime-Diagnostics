@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from 'react';
 import { error } from '@/utils/logging';
+import { DEFAULT_LOCALE } from '@/i18n/config';
 import { useDebouncedEffect } from './timeout';
 import { waitUntil } from '@/utils/a11y';
 import { v4 as uuidv4 } from 'uuid';
@@ -58,7 +59,6 @@ export interface Config {
   mirrorView: boolean;
   assignMode: AssignMode | null;
   discordPresence: boolean;
-  errorTracking: boolean | null;
   vrcMutedWarnings: string[];
   bvhDirectory: string | null;
   homeLayout: 'default' | 'table';
@@ -75,7 +75,7 @@ export interface ConfigContext {
 
 export const defaultConfig: Config = {
   uuid: uuidv4(),
-  lang: 'en',
+  lang: DEFAULT_LOCALE,
   debug: false,
   doneOnboarding: false,
   watchNewDevices: true,
@@ -89,7 +89,6 @@ export const defaultConfig: Config = {
   mirrorView: true,
   assignMode: null,
   discordPresence: false,
-  errorTracking: null,
   vrcMutedWarnings: [],
   devSettings: defaultDevSettings,
   bvhDirectory: null,

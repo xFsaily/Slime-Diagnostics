@@ -1,22 +1,13 @@
-import { sentryVitePlugin } from '@sentry/vite-plugin';
+import { version, slimevrBaseVersion } from './package.json';
 import react from '@vitejs/plugin-react';
 import { defineConfig, PluginOption } from 'vite';
-import { execSync } from 'child_process';
+import { fileURLToPath } from 'node:url';
 import path from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
 import jotaiReactRefresh from 'jotai/babel/plugin-react-refresh';
-
-const commitHash = execSync('git rev-parse --verify --short=8 HEAD').toString().trim();
-const versionTag = execSync('git --no-pager tag --sort -taggerdate --points-at HEAD')
-  .toString()
-  .split('\n')[0]
-  .trim();
-// If not empty then it's not clean
-const gitCleanString = execSync('git status --porcelain').toString();
-const gitClean = gitCleanString ? false : true;
-if (!gitClean) console.log('Git is dirty because of:\n' + gitCleanString);
-
-console.log(`version is ${versionTag || commitHash}${gitClean ? '' : '-dirty'}`);
+import { beginnerUf2Flash } from './dev/beginner-uf2-api';
+import { testDebugApi } from './dev/test-debug-api';
+import { createBeginnerDeviceService, isComPort } from './dev/beginner-device-service';
 
 // Detect fluent file changes
 export function i18nHotReload(): PluginOption {
@@ -34,21 +25,61 @@ export function i18nHotReload(): PluginOption {
   };
 }
 
+function beginnerUsbCheck(): PluginOption {
+  const service = createBeginnerDeviceService(
+    fileURLToPath(new URL('./dev/', import.meta.url))
+  );
+  const worktree = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+  return {
+    name: 'beginner-usb-check',
+    configureServer(server) {
+      server.middlewares.use('/api/beginner/status', (req, res, next) => {
+        if (req.method !== 'GET') return next();
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(JSON.stringify({ worktree }));
+      });
+      server.middlewares.use('/api/beginner/usb', async (req, res, next) => {
+        if (req.method !== 'GET' || !req.url) return next();
+        const port = new URL(req.url, 'http://localhost').searchParams.get('port');
+        if (port !== null && !isComPort(port)) {
+          res.statusCode = 400;
+          res.end();
+          return;
+        }
+        if (process.platform !== 'win32') {
+          res.statusCode = 501;
+          res.end();
+          return;
+        }
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        try {
+          res.end(JSON.stringify(await service.checkUsb(port ?? undefined)));
+        } catch {
+          res.statusCode = 503;
+          res.end('{}');
+        }
+      });
+    },
+  };
+}
+
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   define: {
-    __COMMIT_HASH__: JSON.stringify(commitHash),
-    __VERSION_TAG__: JSON.stringify(versionTag),
-    __GIT_CLEAN__: gitClean,
+    __VERSION_TAG__: JSON.stringify(version),
+    __SLIMEVR_BASE_VERSION__: JSON.stringify(slimevrBaseVersion),
   },
   plugins: [
-    react({ babel: { plugins: [jotaiReactRefresh] } }),
-    i18nHotReload(),
-    visualizer() as PluginOption,
-    sentryVitePlugin({
-      org: 'slimevr',
-      project: 'slimevr-server-gui-react',
+    react({
+      babel: { plugins: command === 'serve' ? [jotaiReactRefresh] : [] },
     }),
+    i18nHotReload(),
+    beginnerUsbCheck(),
+    beginnerUf2Flash(),
+    testDebugApi(fileURLToPath(new URL('../.beginner-data/logs/', import.meta.url))),
+    visualizer() as PluginOption,
   ],
   build: {
     target: 'es2022',
@@ -64,12 +95,16 @@ export default defineConfig({
     esbuildOptions: {
       target: 'es2022',
     },
-    needsInterop: ['solarxr-protocol'],
-    include: ['solarxr-protocol'],
   },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),
+      'solarxr-protocol': fileURLToPath(
+        new URL(
+          '../solarxr-protocol/protocol/typescript/src/all_generated.ts',
+          import.meta.url
+        )
+      ),
     },
   },
   css: {
@@ -79,4 +114,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

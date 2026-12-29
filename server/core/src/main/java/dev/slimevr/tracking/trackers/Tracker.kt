@@ -2,6 +2,10 @@ package dev.slimevr.tracking.trackers
 
 import dev.slimevr.VRServer
 import dev.slimevr.config.TrackerConfig
+import dev.slimevr.diagnostics.logging.TrackerHealth
+import dev.slimevr.diagnostics.observeAcceleration
+import dev.slimevr.diagnostics.observeMagnetic
+import dev.slimevr.diagnostics.observePose
 import dev.slimevr.tracking.processor.stayaligned.trackers.StayAlignedTrackerState
 import dev.slimevr.tracking.trackers.TrackerPosition.Companion.getByDesignation
 import dev.slimevr.tracking.trackers.udp.IMUType
@@ -58,7 +62,7 @@ class Tracker @JvmOverloads constructor(
 	 * Has solved position + rotation (Vive trackers)
 	 */
 	val isComputed: Boolean = false,
-	val imuType: IMUType? = null,
+	imuType: IMUType? = null,
 	/**
 	 * Automatically set the status to DISCONNECTED
 	 */
@@ -113,6 +117,8 @@ class Tracker @JvmOverloads constructor(
 	val usesSleep: Boolean = false,
 ) {
 	private val timer = BufferedTimer(1f)
+	@Volatile
+	internal var diagnosticHealth: TrackerHealth? = null
 	private var timeAtLastUpdate: Long = System.currentTimeMillis()
 	private var timeScheduledSleep: Long = Long.MAX_VALUE
 	private var _rotation = Quaternion.IDENTITY
@@ -142,12 +148,20 @@ class Tracker @JvmOverloads constructor(
 	var batteryRemainingRuntime: Long? = null
 	var ping: Int? = null
 	var signalStrength: Int? = null
+		set(value) {
+			field = value
+			if (value != null && device?.origin == DeviceOrigin.UDP) diagnosticHealth?.signal(value)
+		}
 	var temperature: Float? = null
 	var button: Int? = null
 	var packetsReceived: Int? = null
 	var packetsLost: Int? = null
 	var packetLoss: Float? = null
 	var customName: String? = null
+
+	@Volatile
+	var imuType: IMUType? = imuType
+		internal set
 
 	/**
 	 * Please don't use this and instead set it via [Device.setMag]
@@ -159,6 +173,10 @@ class Tracker @JvmOverloads constructor(
 	 * Watch the rest calibration status
 	 */
 	var hasCompletedRestCalibration: Boolean? = null
+		set(value) {
+			if (value != null && value != field) diagnosticHealth?.calibration(value)
+			field = value
+		}
 
 	/**
 	 * If the tracker has gotten disconnected after it was initialized first time
@@ -470,6 +488,7 @@ class Tracker @JvmOverloads constructor(
 	 */
 	fun setRotation(rotation: Quaternion) {
 		this._rotation = rotation
+		observePose(rotation)
 	}
 
 	/**
@@ -477,6 +496,7 @@ class Tracker @JvmOverloads constructor(
 	 */
 	fun setAcceleration(vec: Vector3) {
 		this._acceleration = vec
+		observeAcceleration(vec)
 	}
 
 	/**
@@ -516,6 +536,7 @@ class Tracker @JvmOverloads constructor(
 	 * Sets the magnetic field vector.
 	 */
 	fun setMagVector(vec: Vector3) {
+		observeMagnetic(vec)
 		this._magVector = vec
 	}
 
@@ -536,6 +557,7 @@ class Tracker @JvmOverloads constructor(
 	 * Sets time in future if a tracker is expected to sleep
 	 */
 	fun setSleepTime(time: Long) {
+		diagnosticHealth?.schedule(time)
 		this.timeScheduledSleep = time
 	}
 }

@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product
+    Id="*"
+    Name="Slime Diagnostics"
+    Language="2052"
+    Version="$(var.AppVersion)"
+    Manufacturer="Slime Diagnostics Community"
+    UpgradeCode="A65CFBE8-8DF2-5599-91B5-C49E8892B877">
+    <Package InstallerVersion="500" InstallScope="perUser" InstallPrivileges="limited" Compressed="yes" Platform="x64" />
+    <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes" DowngradeErrorMessage="已安装更新版本的 Slime Diagnostics。" />
+    <MediaTemplate EmbedCab="yes" />
+    <!-- Run before InstallValidate, including silent maintenance and removal.
+         The directory property ends in a backslash, so append a dot before quoting. -->
+    <Binary Id="DiagnosticsFileCheck" SourceFile="$(var.FileCheck)" />
+    <CustomAction Id="CheckDiagnosticsFiles" BinaryKey="DiagnosticsFileCheck"
+                  ExeCommand="&quot;[INSTALLFOLDER].&quot; [UILevel]" Execute="immediate" Return="check" />
+    <CustomAction Id="CheckPreviousDiagnosticsFiles" BinaryKey="DiagnosticsFileCheck"
+                  ExeCommand="&quot;[SAVEDINSTALLFOLDER]\.&quot; [UILevel]" Execute="immediate" Return="check" />
+    <!-- Use this per-user installation's runtime only. SteamVR is optional.
+         Run registration at commit, and remove just this path on full uninstall. -->
+    <CustomAction Id="RegisterBundledDriver" FileKey="$(var.JavawFile)"
+                  ExeCommand="-jar &quot;[#$(var.ServerFile)]&quot; --install"
+                  Execute="commit" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="RemoveBundledDriver" FileKey="$(var.JavawFile)"
+                  ExeCommand="-jar &quot;[#$(var.ServerFile)]&quot; --remove-bundled-driver"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="RegisterBundledDriver" After="InstallFiles">NOT REMOVE="ALL"</Custom>
+      <Custom Action="RemoveBundledDriver" Before="RemoveFiles">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="CheckPreviousDiagnosticsFiles" Before="CheckDiagnosticsFiles">NOT Installed AND SAVEDINSTALLFOLDER AND NOT (SAVEDINSTALLFOLDER ~= INSTALLFOLDER)</Custom>
+      <Custom Action="CheckDiagnosticsFiles" Before="InstallValidate">NOT UPGRADINGPRODUCTCODE</Custom>
+    </InstallExecuteSequence>
+    <Icon Id="BeginnerIcon" SourceFile="$(var.AppIcon)" />
+    <Property Id="ARPPRODUCTICON" Value="BeginnerIcon" />
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <Property Id="INSTALLFOLDER" Secure="yes" />
+    <Property Id="SAVEDINSTALLFOLDER">
+      <RegistrySearch Id="DiagnosticsInstallPathSearch"
+        Root="HKCU"
+        Key="Software\dev.slimevr.SlimeVR.Beginner\DiagnosticsInstaller"
+        Name="InstallPath"
+        Type="raw"
+        Win64="yes" />
+    </Property>
+    <Property Id="NSISINSTALLFOLDER">
+      <RegistrySearch Id="NsisInstallPathSearch"
+        Root="HKCU"
+        Key="Software\dev.slimevr.SlimeVR.Beginner\NsisInstaller"
+        Name="InstallPath"
+        Type="raw"
+        Win64="yes" />
+    </Property>
+    <Condition Message="已检测到 NSIS 安装。请用对应的 Setup-x64.exe 升级，以保留现有安装记录。">
+      Installed OR SAVEDINSTALLFOLDER OR NOT NSISINSTALLFOLDER
+    </Condition>
+    <!-- Programs is shared by other applications. Only own the application subfolder. -->
+    <SetProperty Id="INSTALLFOLDER" Action="DefaultDiagnosticsInstallFolder"
+                 Value="[LocalAppDataFolder]Programs\[ProductName]" Before="CostFinalize" Sequence="both">
+      NOT SAVEDINSTALLFOLDER AND NOT INSTALLFOLDER
+    </SetProperty>
+    <SetProperty Id="INSTALLFOLDER" Value="[SAVEDINSTALLFOLDER]" Before="CostFinalize" Sequence="both">
+      SAVEDINSTALLFOLDER AND (Installed OR NOT INSTALLFOLDER)
+    </SetProperty>
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" Sequence="execute">
+      NOT REMOVE="ALL"
+    </SetProperty>
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseFile)" />
+    <UIRef Id="WixUI_InstallDir" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="INSTALLFOLDER" Name="Slime Diagnostics" />
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="BeginnerShortcuts" Name="Slime Diagnostics" />
+      </Directory>
+    </Directory>
+
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="DiagnosticsInstallLocation" Guid="*" Win64="yes">
+        <RegistryValue Root="HKCU" Key="Software\dev.slimevr.SlimeVR.Beginner\DiagnosticsInstaller" Name="InstallPath" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+    <DirectoryRef Id="BeginnerShortcuts">
+      <Component Id="BeginnerShortcutComponent" Guid="*">
+        <Shortcut Id="BeginnerShortcut"
+          Name="Slime Diagnostics"
+          Target="[INSTALLFOLDER]Slime Diagnostics.exe"
+          WorkingDirectory="INSTALLFOLDER"
+          Icon="BeginnerIcon" />
+        <RemoveFolder Id="RemoveBeginnerShortcuts" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\dev.slimevr.SlimeVR.Beginner\DiagnosticsInstaller" Name="Shortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="BeginnerApplication" Title="Slime Diagnostics" Level="1">
+      <ComponentRef Id="DiagnosticsInstallLocation" />
+      <ComponentRef Id="BeginnerShortcutComponent" />
+      <ComponentGroupRef Id="BeginnerPayload" />
+    </Feature>
+  </Product>
+</Wix>

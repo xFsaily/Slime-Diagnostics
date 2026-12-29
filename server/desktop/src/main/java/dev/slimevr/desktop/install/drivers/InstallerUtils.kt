@@ -15,7 +15,7 @@ fun executeShellCommand(vararg command: String): Pair<Int, String>? = try {
 	null
 }
 
-// vrpathreg returns 1 if the driver is present
+// Only an explicit "driver not present" permits registration.
 fun shouldInstallDriver(exitCode: Int): Boolean = exitCode == 1
 
 // get a descriptive reason why we're skipping driver installation

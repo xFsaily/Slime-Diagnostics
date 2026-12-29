@@ -1,19 +1,14 @@
 {
-  "name": "SlimeVR GUI",
-  "short_name": "SlimeVR GUI",
+  "name": "Slime Diagnostics",
+  "short_name": "Slime Diagnostics",
   "description": "A web interface for controlling the SlimeVR Server software",
   "display": "standalone",
   "theme_color": "#663499",
   "background_color": "#663499",
   "icons": [
     {
-      "src": "logo.svg",
-      "type": "image/svg+xml",
-      "sizes": "any 512x512 192x192"
-    },
-    {
       "src": "favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
+      "sizes": "16x16 20x20 24x24 32x32 40x40 48x48 64x64 96x96 128x128 256x256",
       "type": "image/x-icon"
     },
     {

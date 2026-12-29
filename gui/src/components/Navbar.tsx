@@ -1,3 +1,4 @@
+import { diagnosticRoutes } from '@/diagnostics/routes';
 import { useLocalization } from '@fluent/react';
 import classnames from 'classnames';
 import { ReactNode } from 'react';
@@ -9,6 +10,7 @@ import { useBreakpoint } from '@/hooks/breakpoint';
 import { HomeIcon } from './commons/icon/HomeIcon';
 import { SkiIcon } from './commons/icon/SkiIcon';
 import { WifiIcon } from './commons/icon/WifiIcon';
+import { USBIcon } from './commons/icon/UsbIcon';
 
 export function NavButton({
   to,
@@ -100,6 +102,9 @@ export function MainLinks() {
         state={{ alonePage: true }}
       >
         {l10n.getString('navbar-connect_trackers')}
+      </NavButton>
+      <NavButton to={diagnosticRoutes.devices} icon={<USBIcon size={24} />}>
+        {l10n.getString(diagnosticRoutes.devicesLabel)}
       </NavButton>
     </>
   );

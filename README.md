@@ -1,75 +1,59 @@
-# SlimeVR Server
-Server app for SlimeVR ecosystem
+# Slime Diagnostics
 
-Server orchestrates communication between multiple sensors and integrations, like SteamVR.
+**21.1.7 · Windows x64 绿色免安装版 · 动捕教程配套工具**　[更新说明](RELEASE-21.1.7.md) · [操作手册](新手版说明.md) · [从源码构建](BUILD-WINDOWS.md)
 
-Sensors implementations:
-* [SlimeVR Tracker for ESP](https://github.com/SlimeVR/SlimeVR-Tracker-ESP) - ESP microcontrollers and multiple IMUs are supported
-* [owoTrack Mobile App](https://github.com/abb128/owoTrackVRSyncMobile) - use phones as trackers (limited functionality and compatibility)
-* [SlimeVR Wrangler](https://github.com/carl-anders/slimevr-wrangler) - use Nintendo Switch Joycon controllers as trackers
+这是基于 [SlimeVR Server 21.1.0](https://github.com/SlimeVR/SlimeVR-Server/tree/c11dc54ed1a745ffc4b15db7f820d8d0c1993990) 的非官方社区修改版，面向用 nRF52840 开发板制作追踪器的用户。它保留了原有的追踪器分配、校准和姿态显示，在侧栏增加了「测试调试」。
 
-Integrations:
-* Use [SlimeVR OpenVR Driver](https://github.com/SlimeVR/SlimeVR-OpenVR-Driver) as a driver for SteamVR.
-* Use built-in OSC Trackers support for FBT integration with VRChat, PCVR or Standalone.
-* Use built-in VMC support for sending and receiving tracking data to and from other apps such as VSeeFace.
-* Export recordings as .BVH files to integrate motion capture data into 3d applications such as Blender.
+## 快速开始（绿色免安装版）
 
-## Installing
-It's highly recommended to install using the installer downloadable here: https://github.com/SlimeVR/SlimeVR-Installer/releases/latest/download/slimevr_web_installer.exe
+1. 在本仓库 **Releases** 中找 `v21.1.7`，展开 **Assets**，下载 **`Slime-Diagnostics-21.1.7-Portable-x64.zip`**。运行前请按同版 `SHA256SUMS.txt` 核对 SHA-256。其余源码包供开发者[自行构建](BUILD-WINDOWS.md)和合规查验，普通用户无需下载。
+2. **先完整解压**到有写入权限的文件夹，再双击 `Slime Diagnostics.exe`，打开左侧「测试调试」。内含 Java 17，无需另装系统 Java。不要在压缩包预览窗口中直接运行，也不要解压到无写入权限的系统目录。
+3. **只测开发板、刷固件或用串口时无需 SteamVR**，绿色版默认也不会自动注册 SteamVR 驱动。如果提示端口被占用，请先从系统托盘退出已在运行的 SlimeVR 或原安装版 Slime Diagnostics。
+4. **使用 SteamVR**　已有 SlimeVR 驱动可以直接用。若已运行过 SteamVR，绿色版启动时检测到缺少驱动会提示注册。选「暂不注册」只跳过这次，下次启动时若仍缺少驱动，会再次提醒。选「以后不再提醒」会把选择保存在 `data` 中，之后仍可从托盘手动注册。
+   - 注册时先退出 SteamVR，点「现在注册驱动」或右键托盘图标选 **「SteamVR 驱动 → 注册驱动」**，完成后重启 SteamVR。
+   - 如果注册过本目录的驱动，改用官方 SlimeVR 或移动、更新、删除程序前，先退出 SteamVR，再从托盘点 **「SteamVR 驱动 → 取消注册」**。
+5. **数据保存与更新**：设置、名称、测试记录和日志都保存在程序旁的 `data` 文件夹，不会自动读取或覆盖原安装版的配置。升级时退出程序，把新版解压到新文件夹，**只复制旧版的 `data` 文件夹**过去即可。转发给别人请分享原始 ZIP，不要分享 `data`。详见[绿色版使用说明](新手版说明.md#绿色版)。
 
-Latest setup instructions are [in our docs](https://docs.slimevr.dev/server/index.html).
+21.1.7 面向观众只提供 Windows x64 免安装绿色 ZIP。历史安装版记录见 [21.1.6](RELEASE-21.1.6.md)，21.1.7 的验证范围见[本版说明](RELEASE-21.1.7.md)。
 
-## Building & Contributing
-For information on building and contributing to the codebase, see [CONTRIBUTING.md](CONTRIBUTING.md).
+## 跟着教程操作
 
-## Translating
+| 你要做什么 | 进入「测试调试」后怎么做 | 重点看什么 |
+|---|---|---|
+| 刚收到开发板 | 用能传数据的 USB 线接入，打开[设备卡片](新手版说明.md#检查一块开发板) | 设备是否出现、能否读到固件。没装传感器的裸板可能显示无 IMU |
+| 焊接前筛查无线信号 | 两块板都先刷兼容的射频测试固件，再开[双板无线测试](新手版说明.md#双板无线测试) | 先做三种摆法，观察两个方向的信号和丢包。结果可疑时用六种摆法或第三块板复测 |
+| 让追踪器连接指定接收器 | 刷回追踪器固件，接上追踪器和接收器，展开追踪器卡片，点[配对接收器](新手版说明.md#指定配对与无线确认) | 先确认配对是否保存，再转动追踪器看无线姿态是否更新 |
+| 查串口或配对问题 | 打开[多串口调试](新手版说明.md#多串口调试)，按设备查看输出 | 先核对指令目标。切换到其他串口软件前，断开当前连接 |
 
-Translation is done via Pontoon at [i18n.slimevr.dev](https://i18n.slimevr.dev/). Please join our [Discord translation forum](https://discord.com/channels/817184208525983775/1050413434249949235) to coordinate.
+射频测试固件用于两块裸板之间收发数据。安装 IMU 后，正常动捕需要适配板型、传感器和接线的追踪器固件。本仓库不附带用于刷写的 UF2。单次双板测试只能反映这条无线链路的情况，无法仅凭一对板子的结果确认哪一块损坏。
 
-## License clarification
-**SlimeVR software** (including server, firmware, drivers, installer, documents, and others - see
-licence for each case specifically) **is distributed under a dual MIT/Apache 2.0 License
-([LICENSE-MIT] and [LICENSE-APACHE]). The software is the copyright of the SlimeVR
-contributors.**
+## 开发与运行
 
-**However, these licenses have some limits, and if you wish to distribute software based
-on SlimeVR, you need to be aware of them:**
+- **绿色桌面版**　按[构建说明](BUILD-WINDOWS.md)准备环境。在源码根目录执行下方命令，生成带 Java 17 运行时的 Windows x64 免安装 ZIP。首次编译需要联网。脚本只在本地生成文件，不会自动安装或发布。
+- **开发预览**　见 [Edge 预览与关闭方法](新手版说明.md#edge-开发预览)。仅关闭浏览器标签页不会结束后台服务。
+- **避免设备冲突**　同一台电脑一次运行一个服务端。开始配对、刷入或双板测试前，请先释放相应串口。
+- **SteamVR**　绿色版默认不自动注册驱动。按需从托盘菜单执行「SteamVR 驱动 → 注册驱动 / 取消注册」；已有同名 SlimeVR 驱动时会保留原驱动。SteamVR 本身仍需通过 Steam 安装。
+- **移除**　若注册过本目录的驱动，先退出 SteamVR 并在托盘取消注册；退出程序后直接删除整个解压文件夹即可。如需保留设置，备份其中的 `data` 文件夹。
 
-* When distributing any software that uses or is based on SlimeVR, you have to provide
-  to the end-user at least one of the original, unmodified [LICENSE-MIT] or
-  [LICENSE-APACHE] files from SlimeVR. This includes the `Copyright (c) 2020 Eiren Rain
-  and SlimeVR Contributors` part of the license. It is insufficient to use a generic MIT
-  or Apache-2.0 License, **it must be the original license file**.
-* This applies even if you distribute software without the source code. In this case,
-  one way to provide it to the end-user is to have a menu in your application that lists
-  all the open source licenses used, including SlimeVR's.
+```powershell
+python -I -B -u tools\build_windows.py portable
+```
 
-Please refer to the [LICENSE-MIT] and [LICENSE-APACHE] files if you are at any point
-uncertain what the exact requirements are.
+绿色版压缩包位于 `build\portable\`，同目录生成 SHA-256 校验值。当前本地构建流程未配置代码签名。版本号相同的开发包也可能含不同改动，反馈问题时请附对应的提交号或文件校验值。
 
-## Trademark and Logo use
-**SlimeVR is a trademark or a registered trademark of SlimeVR B.V. Usage of SlimeVR software, hardware, or other intellectual property in this or other repositories does not grant you the right to use SlimeVR trademark as your own.**
+## 反馈问题前先检查隐私
 
-For more information, please refer to the [TRADEMARK].
+日常监控默认开启，约每秒采样一次，默认保留最近 7 个 UTC 日期的追踪器采样。可在「设置 → 追踪器日志」调整、关闭或清理。其他事件、无线测试记录和已导出的文件有各自的保留方式。
 
-## Contributions
-Any contributions submitted for inclusion in this repository will be dual-licensed under
-either:
+普通诊断导出会替换部分设备标识，仍可含时间、佩戴部位和动作信息。[深度调试](新手版说明.md#深度调试模式)默认关闭，开启后可记录原始 HID 数据和逐帧动作。**请勿在公开 Issue 中粘贴完整串口输出，或上传诊断包、录制文件和未遮挡标识的截图。** 可以先提供操作步骤、固件版本、错误提示及预期结果。详见[日志说明](新手版说明.md#导出诊断日志)。
 
-- MIT License ([LICENSE-MIT])
-- Apache License, Version 2.0 ([LICENSE-APACHE])
+## 来源与许可
 
-Unless you explicitly state otherwise, any contribution intentionally submitted for
-inclusion in the work by you, as defined in the Apache-2.0 license, shall be dual
-licensed as above, without any additional terms or conditions.
+本项目由社区独立维护，与 SlimeVR 官方没有隶属关系。涉及本修改版的反馈请留在本项目中。
 
-You also certify that the code you have used is compatible with those licenses or is
-authored by you. If you're doing so on your work time, you certify that your employer is
-okay with this and that you are authorized to provide the above licenses.
-
-[LICENSE-MIT]: LICENSE-MIT
-[LICENSE-APACHE]: LICENSE-APACHE
-[TRADEMARK]: TRADEMARK.md
-
-
-*if you read this, u cute*
+- [上游版本、修改范围与第三方声明](UPSTREAM.md)
+- [21.1.7 分发核对范围、Java 对应源码和依赖声明](DISTRIBUTION-21.1.7.md)
+- [软件依赖、运行时和许可核对](SOFTWARE.md) · [已核对的版本清单](tools/software-inventory.json)
+- [字体与第三方素材说明](gui/public/licenses/assets/README.md) · Windows 绿色版可在解压目录的 `resources/licenses/assets/` 离线查看
+- [MIT 许可](LICENSE-MIT) · [Apache 2.0 许可](LICENSE-APACHE) · [上游商标说明](TRADEMARK.md)
+- [协议生成与本地测试](BUILD-WINDOWS.md) · [贡献说明](CONTRIBUTING.md)

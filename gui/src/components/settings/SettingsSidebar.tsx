@@ -1,3 +1,4 @@
+import { diagnosticRoutes } from '@/diagnostics/routes';
 import classNames from 'classnames';
 import { useMemo } from 'react';
 import { NavLink, useLocation, useMatch } from 'react-router-dom';
@@ -62,6 +63,10 @@ export function SettingsSidebar() {
             to="/settings/trackers"
             scrollTo="mechanics"
             id="settings-sidebar-tracker_mechanics"
+          />
+          <SettingsLink
+            to={diagnosticRoutes.logsPath}
+            id={diagnosticRoutes.logsLabel}
           />
           <SettingsLink
             to="/settings/trackers"

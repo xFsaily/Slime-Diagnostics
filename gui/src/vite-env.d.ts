@@ -1,9 +1,8 @@
 // eslint-disable-next-line spaced-comment
 /// <reference types="vite/client" />
 
-declare const __COMMIT_HASH__: string;
 declare const __VERSION_TAG__: string;
-declare const __GIT_CLEAN__: boolean;
+declare const __SLIMEVR_BASE_VERSION__: string;
 
 interface Window {
   readonly __ANDROID__:
@@ -14,6 +13,11 @@ interface Window {
 }
 
 declare module 'tailwind-gradient-mask-image';
+
+declare module '*?modulePath' {
+  const path: string;
+  export default path;
+}
 
 declare module '*?asset' {
   const content: string;

@@ -24,7 +24,12 @@ class TrackerResetsHandler(val tracker: Tracker) {
 		Math.PI.toFloat(),
 		0f,
 	).toQuaternion()
-	private var driftAmount = 0f
+	internal var driftAmount = 0f
+		private set
+	internal var driftRequested = false
+		private set
+	internal var driftMaxResets = 0
+		private set
 	private var averagedDriftQuat = Quaternion.IDENTITY
 	private var rotationSinceReset = Quaternion.IDENTITY
 	private var driftQuats = CircularArrayList<Quaternion>(0)
@@ -33,8 +38,10 @@ class TrackerResetsHandler(val tracker: Tracker) {
 	private var driftSince: Long = 0
 	private var timeAtLastReset: Long = 0
 	private var compensateDrift = false
-	private var driftPrediction = false
-	private var driftCompensationEnabled = false
+	internal var driftPrediction = false
+		private set
+	internal var driftCompensationEnabled = false
+		private set
 	private var armsResetMode = ArmsResetModes.BACK
 	private var yawResetSmoothTime = 0.0f
 	var saveMountingReset = false
@@ -120,6 +127,8 @@ class TrackerResetsHandler(val tracker: Tracker) {
 	 * Reads/loads drift compensation settings from given config
 	 */
 	fun readDriftCompensationConfig(config: DriftCompensationConfig) {
+		driftRequested = config.enabled
+		driftMaxResets = config.maxResets
 		compensateDrift = false
 		driftPrediction = config.prediction
 		driftAmount = config.amount
@@ -258,6 +267,7 @@ class TrackerResetsHandler(val tracker: Tracker) {
 	 * 0). This allows the tracker to be strapped to body at any pitch and roll.
 	 */
 	fun resetFull(reference: Quaternion) {
+		tracker.diagnosticHealth?.reset("full")
 		constraintFix = Quaternion.IDENTITY
 
 		if (tracker.trackerDataType == TrackerDataType.FLEX_RESISTANCE) {
@@ -354,6 +364,7 @@ class TrackerResetsHandler(val tracker: Tracker) {
 	 * position should be corrected in the source.
 	 */
 	fun resetYaw(reference: Quaternion) {
+		tracker.diagnosticHealth?.reset("yaw")
 		// TODO HMD doesn't get yaw reset, which makes it so tracker.resetFilteringQuats() doesn't get called
 
 		constraintFix = Quaternion.IDENTITY
@@ -398,6 +409,7 @@ class TrackerResetsHandler(val tracker: Tracker) {
 	 * and stores it in mountRotFix, and adjusts yawFix
 	 */
 	fun resetMounting(reference: Quaternion) {
+		tracker.diagnosticHealth?.reset("mounting")
 		if (tracker.trackerDataType == TrackerDataType.FLEX_RESISTANCE) {
 			tracker.trackerFlexHandler.resetMax()
 			tracker.resetFilteringQuats(reference)
@@ -464,6 +476,7 @@ class TrackerResetsHandler(val tracker: Tracker) {
 	}
 
 	fun clearMounting() {
+		tracker.diagnosticHealth?.reset("clear_mounting")
 		mountRotFix = Quaternion.IDENTITY
 	}
 

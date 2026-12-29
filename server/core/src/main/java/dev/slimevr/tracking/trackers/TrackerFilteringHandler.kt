@@ -14,6 +14,8 @@ class TrackerFilteringHandler {
 	// Instantiated by default in case config doesn't get read (if tracker doesn't support filtering)
 	private var movingAverage = QuaternionMovingAverage(TrackerFilters.NONE)
 	var filteringEnabled = false
+	internal val filterMode get() = movingAverage.type
+	internal val filterAmount get() = movingAverage.amount
 
 	/**
 	 * Reads/loads filtering settings from given config

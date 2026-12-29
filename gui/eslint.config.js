@@ -75,7 +75,11 @@ export const gui = [
   },
   // Global ignore
   {
-    ignores: ['**/firmware-tool-api/'],
+    // diagnostics-protocol/generate.py checks flatc output after normalizing line endings.
+    ignores: [
+      '**/firmware-tool-api/',
+      'src/diagnostics/generated/diagnostics_generated.ts',
+    ],
   },
 ];
 

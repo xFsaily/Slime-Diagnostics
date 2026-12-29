@@ -40,7 +40,7 @@ export function TrackerWifi({
               {rssi} dBm
             </Typography>
           )}
-          {showPacketLoss && packetsReceived != null && (
+          {showPacketLoss && packetsReceived != null && packetLoss != null && (
             <Tooltip
               preferedDirection="top"
               content={<Typography id="tracker-infos-packet_loss" />}
@@ -48,7 +48,7 @@ export function TrackerWifi({
               <Typography
                 color={textColor}
                 whitespace="whitespace-nowrap"
-              >{`${((packetLoss ?? 0) * 100).toFixed(0)}% (${packetsLost ?? 0} / ${packetsReceived})`}</Typography>
+              >{`${(packetLoss * 100).toFixed(0)}% (${packetsLost ?? 0} / ${packetsReceived})`}</Typography>
             </Tooltip>
           )}
         </div>

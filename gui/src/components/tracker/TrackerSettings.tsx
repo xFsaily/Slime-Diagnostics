@@ -6,10 +6,8 @@ import { useForm } from 'react-hook-form';
 import { useParams } from 'react-router-dom';
 import {
   AssignTrackerRequestT,
-  BoardType,
   BodyPart,
   ForgetDeviceRequestT,
-  ImuType,
   MagnetometerStatus,
   RpcMessage,
   TrackerDataType,
@@ -33,6 +31,7 @@ import { MountingSelectionMenu } from '@/components/onboarding/pages/mounting/Mo
 import { IMUVisualizerWidget } from '@/components/widgets/IMUVisualizerWidget';
 import { SingleTrackerBodyAssignmentMenu } from './SingleTrackerBodyAssignmentMenu';
 import { TrackerCard } from './TrackerCard';
+import { TrackerHardwareReadout } from './TrackerReadout';
 import { Quaternion } from 'three';
 import { useAppContext } from '@/hooks/app';
 import { MagnetometerToggleSetting } from '@/components/settings/pages/MagnetometerToggleSetting';
@@ -131,26 +130,6 @@ export function TrackerSettingsPage() {
       trackerName: tracker?.tracker.info?.customName as string | null,
     });
   }, []);
-
-  const boardType = useMemo(() => {
-    if (tracker?.device?.hardwareInfo?.officialBoardType) {
-      return l10n.getString(
-        'board_type-' +
-          BoardType[
-            tracker?.device?.hardwareInfo?.officialBoardType ??
-              BoardType.UNKNOWN
-          ]
-      );
-    } else if (tracker?.device?.hardwareInfo?.boardType) {
-      return tracker?.device?.hardwareInfo?.boardType;
-    } else {
-      return '--';
-    }
-  }, [
-    tracker?.device?.hardwareInfo?.officialBoardType,
-    tracker?.device?.hardwareInfo?.boardType,
-    l10n,
-  ]);
 
   const macAddress = useMemo(() => {
     if (
@@ -346,72 +325,10 @@ export function TrackerSettingsPage() {
                   : '--'}
               </Typography>
             </div>
-            <div className="flex justify-between">
-              <Typography>{l10n.getString('tracker-infos-imu')}</Typography>
-              <Typography>
-                {tracker?.tracker.info?.imuType
-                  ? ImuType[tracker?.tracker.info?.imuType]
-                  : '--'}
-              </Typography>
-            </div>
-            <div className="flex justify-between">
-              <Typography>
-                {l10n.getString('tracker-infos-board_type')}
-              </Typography>
-              <Typography>{boardType}</Typography>
-            </div>
-            <div className="flex justify-between">
-              <Typography>
-                {l10n.getString('tracker-infos-magnetometer')}
-              </Typography>
-              <Typography>
-                {tracker?.tracker.info?.magnetometer === undefined
-                  ? '--'
-                  : l10n.getString('tracker-infos-magnetometer-status-v1', {
-                      status:
-                        MagnetometerStatus[tracker.tracker.info.magnetometer],
-                    })}
-              </Typography>
-            </div>
-            <div className="flex justify-between">
-              <Typography>
-                {l10n.getString('tracker-infos-network_version')}
-              </Typography>
-              <Typography>
-                {tracker?.device?.hardwareInfo?.networkProtocolVersion || '--'}
-              </Typography>
-            </div>
-            {tracker?.device?.hardwareStatus?.packetsReceived !== null && (
-              <>
-                <div className="flex justify-between">
-                  <Typography>
-                    {l10n.getString('tracker-infos-packet_loss')}
-                  </Typography>
-                  <Typography>
-                    {(
-                      (tracker?.device?.hardwareStatus?.packetLoss ?? 0) * 100
-                    ).toFixed(0)}
-                    %
-                  </Typography>
-                </div>
-                <div className="flex justify-between">
-                  <Typography>
-                    {l10n.getString('tracker-infos-packets_lost')}
-                  </Typography>
-                  <Typography>
-                    {tracker?.device?.hardwareStatus?.packetsLost ?? '0'}
-                  </Typography>
-                </div>
-                <div className="flex justify-between">
-                  <Typography>
-                    {l10n.getString('tracker-infos-packets_received')}
-                  </Typography>
-                  <Typography>
-                    {tracker?.device?.hardwareStatus?.packetsReceived ?? '0'}
-                  </Typography>
-                </div>
-              </>
-            )}
+            <TrackerHardwareReadout
+              device={tracker?.device}
+              tracker={tracker?.tracker}
+            />
           </div>
           {tracker?.tracker && (
             <IMUVisualizerWidget tracker={tracker?.tracker} />

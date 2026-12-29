@@ -3,37 +3,43 @@ import {
   BrowserWindow,
   dialog,
   Menu,
-  nativeImage,
   net,
   protocol,
   screen,
   shell,
-  Tray,
+  type Tray,
 } from 'electron';
 import { IPC_CHANNELS } from '../shared';
 import path, { dirname, join } from 'path';
 import open from 'open';
-import trayIcon from '../resources/icons/icon.png?asset';
-import appleTrayIcon from '../resources/icons/Square30x30Logo.png?asset';
+import {
+  appIcon,
+  createDiagnosticsTray,
+  productName,
+  promptPortableDriverIfNeeded,
+} from '../diagnostics/tray';
 import { readFile, stat } from 'fs/promises';
 import { pathToFileURL } from 'node:url';
-import { getPlatform, handleIpc, isPortAvailable } from './utils';
+import { getPlatform, handleIpc } from './utils';
 import {
-  findServerJar,
-  findSystemJRE,
+  claimInstance,
+  createCloseGuard,
+  stopDesktopServer,
+  withDeadline,
+} from '../diagnostics/startup';
+import {
   getExeFolder,
   getGuiDataFolder,
   getLogsFolder,
   getServerDataFolder,
   getWindowStateFile,
+  portableData,
 } from './paths';
 import { initStores } from './store';
 import { closeLogger, logger } from './logger';
-
-import { spawn } from 'node:child_process';
+import { installDiagnostics, rendererUrl, spawnServer } from '../diagnostics/desktop';
 import { discordPresence } from './presence';
 import { options } from './cli';
-import { ServerStatusEvent } from 'electron/preload/interface';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { MenuItem } from 'electron/main';
 
@@ -49,6 +55,30 @@ if (process.platform === 'linux') {
 
 app.setPath('userData', getGuiDataFolder());
 app.setPath('sessionData', join(getGuiDataFolder(), 'electron'));
+if (portableData) {
+  app.setAppLogsPath(getLogsFolder());
+  app.setPath('crashDumps', join(portableData, 'crashes'));
+}
+
+let mainWindow: BrowserWindow | null = null;
+let tray: Tray | null = null;
+let isQuitting = false;
+let reopenAfterQuit = false;
+const closeGuard = createCloseGuard(() => {
+  if (isQuitting) return;
+  logger.warn('Window close was not acknowledged, quitting from the main process');
+  app.quit();
+});
+const primaryInstance = claimInstance(
+  app,
+  () => mainWindow,
+  () => {
+    if (!isQuitting) return false;
+    reopenAfterQuit = true;
+    return true;
+  }
+);
+if (!primaryInstance) app.exit(0);
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -63,7 +93,7 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
-let mainWindow: BrowserWindow | null = null;
+const diagnostics = installDiagnostics(() => mainWindow, getLogsFolder());
 
 handleIpc(IPC_CHANNELS.GH_FETCH, async (e, options) => {
   if (options.type === 'fw-releases') {
@@ -257,6 +287,8 @@ function createWindow() {
   const validatedState = validateWindowState(windowState);
 
   mainWindow = new BrowserWindow({
+    icon: appIcon,
+    title: portableData ? productName + ' · 绿色版' : productName,
     width: validatedState.width,
     height: validatedState.height,
     x: validatedState.x,
@@ -274,24 +306,38 @@ function createWindow() {
     },
   });
 
+  mainWindow.loadURL(rendererUrl());
+  primaryInstance?.();
   if (process.env.ELECTRON_RENDERER_URL) {
-    mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL);
     mainWindow.webContents.openDevTools();
-  } else {
-    mainWindow.loadURL('app://./index.html');
   }
 
+  mainWindow.on('close', (event) => {
+    if (isQuitting || !mainWindow) return;
+    const contents = mainWindow.webContents;
+    if (contents.isDestroyed() || contents.isCrashed() || contents.isLoadingMainFrame())
+      return;
+    event.preventDefault();
+    closeGuard.request((id) => contents.send(IPC_CHANNELS.WINDOW_CLOSE_REQUEST, id));
+  });
+
   mainWindow.on('closed', () => {
+    closeGuard.cancel();
     mainWindow = null;
   });
 
+  handleIpc(IPC_CHANNELS.WINDOW_CLOSE_HANDLED, (event, id) => {
+    if (event.sender === mainWindow?.webContents) closeGuard.acknowledge(id);
+  });
+
   handleIpc('window-actions', (e, action) => {
-    if (mainWindow === null) return;
+    if (isQuitting || mainWindow === null) return;
     switch (action) {
       case 'close':
-        mainWindow.close();
+        app.quit();
         break;
       case 'hide':
+        closeGuard.cancel();
         mainWindow.hide();
         break;
       case 'minimize':
@@ -307,30 +353,7 @@ function createWindow() {
   handleIpc('open-dialog', (e, options) => dialog.showOpenDialog(options));
   handleIpc('save-dialog', (e, options) => dialog.showSaveDialog(options));
 
-  const icon = nativeImage.createFromPath(
-    getPlatform() === 'macos' ? appleTrayIcon : trayIcon
-  );
-  const tray = new Tray(icon);
-  tray.setToolTip('SlimeVR');
-  tray.on('click', () => {
-    mainWindow?.show();
-  });
-  const contextMenu = Menu.buildFromTemplate([
-    {
-      label: 'Show',
-      click: () => {
-        mainWindow?.show();
-      },
-    },
-    {
-      label: 'Hide',
-      click: () => {
-        mainWindow?.hide();
-      },
-    },
-    { role: 'quit' },
-  ]);
-  tray.setContextMenu(contextMenu);
+  tray = createDiagnosticsTray(() => mainWindow);
 
   const updateWindowState = () => {
     if (!mainWindow) return;
@@ -370,111 +393,13 @@ function createWindow() {
   });
 }
 
-const checkEnvironmentVariables = () => {
-  const disallowedVars = ['_JAVA_OPTIONS', 'JAVA_TOOL_OPTIONS'];
-
-  const set = disallowedVars.filter((env) => !!process.env[env]);
-  if (set.length > 0) {
-    dialog.showErrorBox(
-      'SlimeVR',
-      `You have environment variables ${set.join(', ')} set, which may cause the SlimeVR Server to fail to launch properly.`
-    );
-    app.quit();
-  }
-};
-
-const isServerRunning = async () => !(await isPortAvailable(21110));
-
-const spawnServer = async () => {
-  if (options.skipServerIfRunning && (await isServerRunning())) {
-    logger.info(
-      { skipServerIfRunning: options.skipServerIfRunning },
-      'Server is already running, skipping server start'
-    );
-    return;
-  }
-
-  const serverJar = findServerJar();
-  if (!serverJar) {
-    logger.info('server jar not found, skipping');
-    return;
-  }
-  const sharedDir = dirname(serverJar);
-  const javaBin = await findSystemJRE(sharedDir);
-  if (!javaBin) {
-    dialog.showErrorBox(
-      'SlimeVR',
-      'Unable to find a compatible Java version, please download Java 17 or higher'
-    );
-    app.quit();
-    return;
-  }
-
-  logger.info({ javaBin, serverJar }, 'Found Java and server jar');
-  const platform = getPlatform();
-
-  const serverArgs = ['-Xmx128M', '-jar', serverJar];
-  if (options.steam) serverArgs.push('--steam');
-  if (options.install) serverArgs.push('--install');
-  if (options.noUdev) serverArgs.push('--no-udev');
-
-  serverArgs.push('run');
-
-  const serverProcess = spawn(javaBin, serverArgs, {
-    cwd: sharedDir,
-    shell: false,
-    env:
-      platform === 'windows'
-        ? {
-            ...process.env,
-            APPDATA: app.getPath('appData'),
-            LOCALAPPDATA: process.env['USERPROFILE']
-              ? path.join(process.env['USERPROFILE'], 'AppData', 'Local')
-              : undefined,
-          }
-        : undefined,
-  });
-
-  const sendToWindow = (event: ServerStatusEvent) => {
-    if (mainWindow && !mainWindow.webContents.isDestroyed()) {
-      mainWindow.webContents.send(IPC_CHANNELS.SERVER_STATUS, event);
-    }
-  };
-
-  serverProcess.stdout?.on('data', (message) => {
-    sendToWindow({ message: message.toString(), type: 'stdout' });
-  });
-
-  serverProcess.stderr?.on('data', (message) => {
-    sendToWindow({ message: message.toString(), type: 'stderr' });
-  });
-
-  serverProcess.on('error', (err) => {
-    logger.info({ err }, 'Error launching the java server');
-    if (!isQuitting) app.quit();
-  });
-
-  serverProcess.on('exit', () => {
-    logger.info('Server process exiting');
-  });
-
-  const exited = new Promise<void>((resolve) => serverProcess.once('exit', resolve));
-
-  return {
-    process: serverProcess,
-    close: () => serverProcess.kill(),
-    waitForExit: () => exited,
-  };
-};
-
 const createFolders = async () => {
   await mkdir(getServerDataFolder(), { recursive: true });
   await mkdir(getGuiDataFolder(), { recursive: true });
 };
 
-let isQuitting = false;
-
 app.whenReady().then(async () => {
+  if (!primaryInstance) return;
   protocol.handle('app', (request) => {
     const { pathname } = new URL(request.url);
     const filePath = path.normalize(join(__dirname, '../renderer', pathname));
@@ -486,7 +411,7 @@ app.whenReady().then(async () => {
   } catch (err) {
     logger.error(err, 'Failed to initialize stores');
     dialog.showErrorBox(
-      'SlimeVR',
+      productName,
       'Failed to initialize application storage. Please make sure the application has write permissions to its data folder.'
     );
     app.quit();
@@ -494,29 +419,105 @@ app.whenReady().then(async () => {
   }
 
   stores = await initStores();
-  checkEnvironmentVariables();
-  const server = await spawnServer();
-
-  createWindow();
-
-  logger.info('SlimeVR started!');
-
-  app.on('window-all-closed', () => {
+  await diagnostics.start();
+  const failServer = (reason: string) => {
+    if (isQuitting) return;
+    logger.error(reason);
+    dialog.showErrorBox(productName, reason + '\n日志目录：' + getLogsFolder());
     app.quit();
-  });
+  };
+  const starting = spawnServer(
+    () => mainWindow,
+    () => isQuitting,
+    diagnostics,
+    failServer
+  );
 
+  app.on('window-all-closed', () => app.quit());
   app.on('before-quit', async (event) => {
+    // Repeated quit requests must not bypass the first asynchronous shutdown.
+    event.preventDefault();
     if (isQuitting) return;
     isQuitting = true;
-    event.preventDefault();
+    closeGuard.cancel();
+    mainWindow?.hide();
+    tray?.destroy();
+    tray = null;
     logger.info('App quitting, saving...');
-    server?.close();
-    await server?.waitForExit();
-    await stores.settings.save();
-    await stores.cache.save();
-    discordPresence.destroy();
-    await saveWindowState();
-    await closeLogger();
-    app.exit(0);
+    let failed = false;
+    try {
+      await stopDesktopServer(starting, () =>
+        logger.warn('Startup was still pending on exit, cancelling JVM launch')
+      );
+    } catch (error) {
+      failed = true;
+      logger.error(error, 'Server shutdown not confirmed');
+      dialog.showErrorBox(
+        productName,
+        '未能确认本次启动的 Java 服务已退出。请先检查安装目录中的 Java 进程，再尝试重开或升级。'
+      );
+    }
+
+    try {
+      const results = await withDeadline(
+        Promise.allSettled([
+          diagnostics.stop(),
+          stores.settings.save(),
+          stores.cache.save(),
+          saveWindowState(),
+          Promise.resolve().then(() => discordPresence.destroy()),
+        ]),
+        5000,
+        'Save settings'
+      );
+      for (const result of results) {
+        if (result.status === 'rejected' || result.value === false) {
+          failed = true;
+          logger.error(result, 'Failed to save state on exit');
+        }
+      }
+    } catch (error) {
+      failed = true;
+      logger.error(error, 'Shutdown cleanup failed');
+    } finally {
+      await withDeadline(closeLogger(), 2000, 'Log shutdown').catch(() => {});
+      if (reopenAfterQuit && !failed) {
+        try {
+          app.relaunch();
+        } catch {
+          failed = true;
+          dialog.showErrorBox(
+            productName,
+            '无法自动重新打开，请稍后手动启动 Slime Diagnostics。'
+          );
+        }
+      }
+      app.exit(failed ? 1 : 0);
+    }
   });
+
+  try {
+    await withDeadline(
+      starting,
+      15000,
+      new Error('服务端启动准备超时，请检查本机端口、安装文件及系统权限。')
+    );
+    if (isQuitting) return;
+    createWindow();
+    logger.info(productName + ' started!');
+    if (portableData) {
+      void promptPortableDriverIfNeeded({
+        currentWindow: () => mainWindow,
+        quitting: () => isQuitting,
+        dismissed: () =>
+          stores.settings.get<boolean>('portableDriverPromptDismissed') === true,
+        dismiss: async () => {
+          stores.settings.set('portableDriverPromptDismissed', true);
+          await stores.settings.save();
+        },
+      });
+    }
+  } catch (error) {
+    failServer(error instanceof Error ? error.message : String(error));
+  }
 });

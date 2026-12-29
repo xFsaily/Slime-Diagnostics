@@ -1,5 +1,12 @@
-import { createContext, useEffect, useState } from 'react';
-import { HashRouter as Router, Outlet, Route, Routes } from 'react-router-dom';
+import { diagnosticLaunch, diagnosticRoutes } from './diagnostics/routes';
+import { useEffect } from 'react';
+import {
+  HashRouter as Router,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+} from 'react-router-dom';
 import { Home } from './components/home/Home';
 import { MainLayout } from './components/MainLayout';
 import { AppContextProvider } from './components/providers/AppContext';
@@ -17,7 +24,6 @@ import { AutomaticProportionsPage } from './components/onboarding/pages/body-pro
 import { ManualProportionsPage } from './components/onboarding/pages/body-proportions/ManualProportions';
 import { ConnectTrackersPage } from './components/onboarding/pages/ConnectTracker';
 import { HomePage } from './components/onboarding/pages/Home';
-import { ErrorCollectingConsentPage } from './components/onboarding/pages/ErrorCollectingConsent';
 import { AutomaticMountingPage } from './components/onboarding/pages/mounting/AutomaticMounting';
 import { ManualMountingPage } from './components/onboarding/pages/mounting/ManualMounting';
 import { TrackersAssignPage } from './components/onboarding/pages/trackers-assign/TrackerAssignment';
@@ -31,8 +37,6 @@ import { TrackerSettingsPage } from './components/tracker/TrackerSettings';
 import { OSCRouterSettings } from './components/settings/pages/OSCRouterSettings';
 import { VMCSettings } from './components/settings/pages/VMCSettings';
 import { MountingChoose } from './components/onboarding/pages/mounting/MountingChoose';
-import { VersionUpdateModal } from './components/VersionUpdateModal';
-import semver from 'semver';
 import { useBreakpoint } from './hooks/breakpoint';
 import { VRModePage } from './components/vr-mode/VRModePage';
 import { InterfaceSettings } from './components/settings/pages/InterfaceSettings';
@@ -42,7 +46,6 @@ import { AppLayout } from './AppLayout';
 import { Preload } from './components/Preload';
 import { UnknownDeviceModal } from './components/UnknownDeviceModal';
 import { useDiscordPresence } from './hooks/discord-presence';
-import { withSentryReactRouterV6Routing } from '@sentry/react';
 import { ScaledProportionsPage } from './components/onboarding/pages/body-proportions/ScaledProportions';
 import { AdvancedSettings } from './components/settings/pages/AdvancedSettings';
 import { FirmwareUpdate } from './components/firmware-update/FirmwareUpdate';
@@ -52,6 +55,7 @@ import { StayAlignedSetup } from './components/onboarding/pages/stay-aligned/Sta
 import { TrackingChecklistProvider } from './components/tracking-checklist/TrackingChecklistProvider';
 import { HomeScreenSettings } from './components/settings/pages/HomeScreenSettings';
 import { ChecklistPage } from './components/tracking-checklist/TrackingChecklist';
+import { BeginnerUsbPage, TrackerLogSettings } from './diagnostics/entry';
 import { QuizSlimeSetQuestion } from './components/onboarding/pages/quiz/SlimeSetQuestion';
 import { QuizUsageQuestion } from './components/onboarding/pages/quiz/UsageQuestion';
 import { QuizRuntimeQuestion } from './components/onboarding/pages/quiz/RuntimeQuestion';
@@ -61,12 +65,8 @@ import { AppLocalizationProvider } from './i18n/config';
 import { openUrl } from './hooks/crossplatform';
 import { UdevRulesModal } from './components/onboarding/UdevRulesModal';
 
-export const GH_REPO = 'SlimeVR/SlimeVR-Server';
-export const VersionContext = createContext('');
 export const DOCS_SITE = 'https://docs.slimevr.dev';
 export const SLIMEVR_DISCORD = 'https://discord.gg/slimevr';
-
-const SentryRoutes = withSentryReactRouterV6Routing(Routes);
 
 function Layout() {
   const { isMobile } = useBreakpoint('mobile');
@@ -75,10 +75,9 @@ function Layout() {
   return (
     <>
       <SerialDetectionModal />
-      <VersionUpdateModal />
       <UnknownDeviceModal />
       <UdevRulesModal />
-      <SentryRoutes>
+      <Routes>
         <Route element={<AppLayout />}>
           <Route
             path="/"
@@ -113,6 +112,14 @@ function Layout() {
             }
           />
           <Route
+            path={diagnosticRoutes.devices}
+            element={
+              <MainLayout isMobile={isMobile}>
+                <BeginnerUsbPage />
+              </MainLayout>
+            }
+          />
+          <Route
             path="/tracker/:trackernum/:deviceid"
             element={
               <MainLayout background={false} isMobile={isMobile}>
@@ -138,6 +145,10 @@ function Layout() {
           >
             <Route path="firmware-tool" element={<FirmwareToolSettings />} />
             <Route path="trackers" element={<GeneralSettings />} />
+            <Route
+              path={diagnosticRoutes.logs}
+              element={<TrackerLogSettings />}
+            />
             <Route path="serial" element={<Serial />} />
             <Route path="osc/router" element={<OSCRouterSettings />} />
             <Route path="osc/vrchat" element={<VRCOSCSettings />} />
@@ -155,10 +166,6 @@ function Layout() {
             }
           >
             <Route path="home" element={<HomePage />} />
-            <Route
-              path="error-collecting-consent"
-              element={<ErrorCollectingConsentPage />}
-            />
             <Route path="wifi-creds" element={<WifiCredsPage />} />
             <Route path="quiz/slime-set" element={<QuizSlimeSetQuestion />} />
             <Route path="quiz/usage" element={<QuizUsageQuestion />} />
@@ -187,14 +194,13 @@ function Layout() {
           </Route>
           <Route path="*" element={<TopBar />} />
         </Route>
-      </SentryRoutes>
+      </Routes>
     </>
   );
 }
 
 export default function App() {
   const websocketAPI = useProvideWebsocketApi();
-  const [updateFound, setUpdateFound] = useState('');
   const electron = provideElectron();
 
   useEffect(() => {
@@ -211,39 +217,6 @@ export default function App() {
 
     window.addEventListener('keydown', onKeydown);
     return () => window.removeEventListener('keydown', onKeydown);
-  }, []);
-
-  useEffect(() => {
-    // don't show update stuff when on android
-    if (window.__ANDROID__?.isThere()) return;
-
-    if (!semver.valid(__VERSION_TAG__)) {
-      log(
-        { version: __VERSION_TAG__ || 'development' },
-        'Non semver version, skipping the server update check'
-      );
-      return;
-    }
-
-    async function fetchReleases() {
-      const releases = await fetch(
-        `https://api.github.com/repos/${GH_REPO}/releases`
-      )
-        .then((res) => res.json())
-        .catch(() => null)
-        .then((json: any[]) => json.filter((rl) => rl?.prerelease === false));
-
-      if (!releases) return;
-
-      if (typeof releases[0].tag_name !== 'string') return;
-
-      const version = semver.coerce(releases[0].tag_name);
-
-      if (version && semver.gt(version, __VERSION_TAG__)) {
-        setUpdateFound(releases[0].tag_name);
-      }
-    }
-    fetchReleases().catch((e) => error(e, 'failed to fetch releases'));
   }, []);
 
   if (electron.isElectron) {
@@ -305,13 +278,10 @@ export default function App() {
               <AppContextProvider>
                 <OnboardingContextProvider>
                   <TrackingChecklistProvider>
-                    <VersionContext.Provider value={updateFound}>
-                      <div className="h-full w-full text-standard bg-background-80 text-background-10">
-                        <Preload />
-                        {!websocketAPI.isConnected && <ConnectionLost />}
-                        {websocketAPI.isConnected && <Layout />}
-                      </div>
-                    </VersionContext.Provider>
+                    <div className="h-full w-full text-standard bg-background-80 text-background-10">
+                      <Preload />
+                      <AppContent connected={websocketAPI.isConnected} />
+                    </div>
                   </TrackingChecklistProvider>
                 </OnboardingContextProvider>
               </AppContextProvider>
@@ -321,4 +291,13 @@ export default function App() {
       </AppLocalizationProvider>
     </ElectronContextC.Provider>
   );
+}
+
+function AppContent({ connected }: { connected: boolean }) {
+  const { pathname } = useLocation();
+  const { usbOnly } = diagnosticLaunch(window.location.search);
+  if (usbOnly && pathname === diagnosticRoutes.devices)
+    return <BeginnerUsbPage />;
+  if (connected) return <Layout />;
+  return <ConnectionLost />;
 }

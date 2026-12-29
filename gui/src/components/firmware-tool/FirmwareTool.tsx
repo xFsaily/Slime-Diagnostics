@@ -27,10 +27,10 @@ function FirmwareToolContent() {
   const { l10n } = useLocalization();
   const context = provideFirmwareTool();
   const { isError, isLoading: isInitialLoading, refetch } = useGetHealth({});
-  const compatibilityCheckEnabled = !!__VERSION_TAG__;
+  const compatibilityCheckEnabled = !!__SLIMEVR_BASE_VERSION__;
   const { isLoading: isCompatibilityLoading, data: compatibilityData } =
     useGetIsCompatibleVersion(
-      { pathParams: { version: __VERSION_TAG__ } },
+      { pathParams: { version: __SLIMEVR_BASE_VERSION__ } },
       { enabled: compatibilityCheckEnabled }
     );
 

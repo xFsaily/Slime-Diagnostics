@@ -1,16 +1,38 @@
-import { app } from 'electron';
+import { app, dialog } from 'electron';
 import path, { join } from 'node:path';
 import { getPlatform } from './utils';
 import { glob } from 'glob';
-import { spawn } from 'node:child_process';
-import javaVersionJar from '../resources/java-version/JavaVersion.jar?asset&asarUnpack';
+import { chooseJava, windowsJavaLaunch } from '../diagnostics/startup';
 import { existsSync } from 'node:fs';
 import { options } from './cli';
+import { portableDirectory, portableJavaEnv } from '../diagnostics/portable';
 
 const javaBin = getPlatform() === 'windows' ? 'java.exe' : 'java';
-export const CONFIG_IDENTIFIER = 'dev.slimevr.SlimeVR';
+export const CONFIG_IDENTIFIER = 'dev.slimevr.SlimeVR.Beginner';
+
+export const portableData = (() => {
+  if (process.platform !== 'win32') return undefined;
+  try {
+    return portableDirectory(app.isPackaged, process.resourcesPath);
+  } catch {
+    dialog.showErrorBox(
+      'Slime Diagnostics',
+      '绿色版无法写入 data 文件夹。请先完整解压到有写入权限的目录，再运行程序。'
+    );
+    app.exit(1);
+    throw new Error('Portable data directory unavailable');
+  }
+})();
+
+function customDataFolder() {
+  if (portableData) return portableData;
+  const directory = app.commandLine.getSwitchValue('user-data-dir');
+  return directory ? path.resolve(directory) : undefined;
+}
 
 export const getGuiDataFolder = () => {
+  const directory = customDataFolder();
+  if (directory) return directory;
   const platform = getPlatform();
 
   switch (platform) {
@@ -32,6 +54,8 @@ export const getGuiDataFolder = () => {
 };
 
 export const getServerDataFolder = () => {
+  const directory = customDataFolder();
+  if (directory) return directory;
   const platform = getPlatform();
 
   switch (platform) {
@@ -72,41 +96,24 @@ const javaHomeBin = () => {
   return javaHomeJre;
 };
 
-export const findSystemJRE = async (sharedDir: string) => {
-  const paths = [
-    localJavaBin(sharedDir),
-    javaHomeBin(),
-    ...(await glob('/usr/lib/jvm/*/bin/' + javaBin)),
-    ...(await glob('/Library/Java/JavaVirtualMachines/*/Contents/Home/bin/' + javaBin)),
-  ];
-
-  for (const path of paths) {
-    if (!path) continue;
-
-    const version = await new Promise<number | null>((resolve) => {
-      const process = spawn(path, ['-jar', javaVersionJar], {});
-
-      let version: number | null = null;
-
-      process.stdout?.once('data', (data) => {
-        try {
-          version = parseFloat(data.toString());
-        } catch {
-          version = null;
-        }
-      });
-
-      process.on('error', () => {
-        resolve(null);
-      });
-
-      process.on('exit', () => {
-        resolve(version);
-      });
-    });
-    if (version && version >= 17) return path;
+export const resolveJavaLaunch = async (sharedDir: string) => {
+  if (getPlatform() === 'windows') {
+    // --path may select a JAR, but never an alternate runtime in an installed app.
+    return windowsJavaLaunch(
+      app.isPackaged ? process.resourcesPath : sharedDir,
+      app.isPackaged,
+      {
+        ...(portableData ? portableJavaEnv(process.env) : process.env),
+        APPDATA: app.getPath('appData'),
+      }
+    );
   }
-  return null;
+  const paths = [localJavaBin(sharedDir), javaHomeBin()];
+  paths.push(
+    ...(await glob('/usr/lib/jvm/*/bin/' + javaBin)),
+    ...(await glob('/Library/Java/JavaVirtualMachines/*/Contents/Home/bin/' + javaBin))
+  );
+  return { javaBin: await chooseJava(paths), env: process.env };
 };
 
 export const findServerJar = () => {

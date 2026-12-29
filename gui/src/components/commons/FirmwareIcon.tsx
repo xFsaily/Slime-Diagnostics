@@ -14,7 +14,9 @@ import { checkForUpdate } from '@/hooks/firmware-update';
 
 function UpdateIcon({
   showUpdate,
+  inline,
 }: {
+  inline: boolean;
   showUpdate:
     | 'can-update'
     | 'low-battery'
@@ -22,6 +24,9 @@ function UpdateIcon({
     | 'unavailable'
     | 'blocked';
 }) {
+  const position = inline
+    ? 'relative block h-8 w-8'
+    : 'absolute right-5 -top-2.5';
   const content = (
     <div className="relative">
       <div
@@ -52,10 +57,14 @@ function UpdateIcon({
         </Localized>
       }
     >
-      <div className="absolute right-5 -top-2.5">{content}</div>
+      <div className={position}>{content}</div>
     </Tooltip>
   ) : (
-    <Link to="/firmware-update" className="absolute right-5 -top-2.5">
+    <Link
+      to="/firmware-update"
+      className={position}
+      onClick={inline ? (event) => event.stopPropagation() : undefined}
+    >
       {content}
     </Link>
   );
@@ -64,9 +73,11 @@ function UpdateIcon({
 export function FirmwareIcon({
   tracker,
   device,
+  inline = false,
 }: {
   tracker: TrackerDataT;
   device?: DeviceDataT;
+  inline?: boolean;
 }) {
   const { currentFirmwareRelease } = useAppContext();
 
@@ -76,12 +87,11 @@ export function FirmwareIcon({
     device &&
     checkForUpdate(currentFirmwareRelease, device);
 
+  if (showUpdate !== 'can-update' && showUpdate !== 'low-battery') return null;
+
   return (
-    <div>
-      {showUpdate &&
-        showUpdate !== 'unavailable' &&
-        showUpdate !== 'updated' &&
-        showUpdate !== 'blocked' && <UpdateIcon showUpdate={showUpdate} />}
+    <div className={inline ? 'mr-2 shrink-0' : undefined}>
+      <UpdateIcon showUpdate={showUpdate} inline={inline} />
     </div>
   );
 }

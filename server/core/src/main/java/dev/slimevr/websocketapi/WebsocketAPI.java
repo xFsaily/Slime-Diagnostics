@@ -1,6 +1,8 @@
 package dev.slimevr.websocketapi;
 
 import dev.slimevr.VRServer;
+import dev.slimevr.diagnostics.DiagnosticHandler;
+import dev.slimevr.diagnostics.DiagnosticWire;
 import dev.slimevr.protocol.GenericConnection;
 import dev.slimevr.protocol.ProtocolAPI;
 import dev.slimevr.protocol.ProtocolAPIServer;
@@ -22,11 +24,13 @@ public class WebsocketAPI extends WebSocketServer implements ProtocolAPIServer {
 
 	public final VRServer server;
 	public final ProtocolAPI protocolAPI;
+	private final DiagnosticHandler diagnostics;
 
 	public WebsocketAPI(VRServer server, ProtocolAPI protocolAPI) {
-		super(new InetSocketAddress(21110), Collections.singletonList(new Draft_6455()));
+		super(WebsocketBindConfigKt.websocketListenAddress(), Collections.singletonList(new Draft_6455()));
 		this.server = server;
 		this.protocolAPI = protocolAPI;
+		this.diagnostics = new DiagnosticHandler(server);
 
 		this.protocolAPI.registerAPIServer(this);
 		setReuseAddr(true);
@@ -40,6 +44,12 @@ public class WebsocketAPI extends WebSocketServer implements ProtocolAPIServer {
 					+ conn.getRemoteSocketAddress().getAddress().getHostAddress()
 			);
 		conn.setAttachment(new WebsocketConnection(conn));
+		if (isDiagnostics(conn))
+			conn.send(DiagnosticWire.HELLO);
+	}
+
+	protected static boolean isDiagnostics(WebSocket conn) {
+		return DiagnosticWire.PATH.equals(conn.getResourceDescriptor());
 	}
 
 	/**
@@ -62,6 +72,9 @@ public class WebsocketAPI extends WebSocketServer implements ProtocolAPIServer {
 
 	@Override
 	public void onClose(WebSocket conn, int code, String reason, boolean remote) {
+		var connection = conn.<WebsocketConnection>getAttachment();
+		if (connection != null)
+			connection.getContext().setClosed(true);
 		LogManager
 			.info(
 				"[WebSocketAPI] Disconnected: "
@@ -82,8 +95,19 @@ public class WebsocketAPI extends WebSocketServer implements ProtocolAPIServer {
 	@Override
 	public void onMessage(WebSocket conn, ByteBuffer message) {
 		var connection = conn.<WebsocketConnection>getAttachment();
-		if (connection != null)
-			this.protocolAPI.onMessage(connection, message);
+		if (connection == null)
+			return;
+		if (isDiagnostics(conn)) {
+			if (!diagnostics.receive(connection, message))
+				conn.close(1002, "Invalid diagnostics frame");
+			return;
+		}
+		// A diagnostics frame on the ordinary socket must never reach MessageBundle.
+		if (DiagnosticWire.isFrame(message)) {
+			conn.close(1002, "Wrong diagnostics path");
+			return;
+		}
+		this.protocolAPI.onMessage(connection, message);
 	}
 
 	@Override
@@ -103,7 +127,7 @@ public class WebsocketAPI extends WebSocketServer implements ProtocolAPIServer {
 
 	@Override
 	public @NotNull Stream<GenericConnection> getApiConnections() {
-		return this.getConnections().stream().map(conn -> {
+		return this.getConnections().stream().filter(conn -> !isDiagnostics(conn)).map(conn -> {
 			var c = conn.<WebsocketConnection>getAttachment();
 			return (GenericConnection) c;
 		}).filter(Objects::nonNull);

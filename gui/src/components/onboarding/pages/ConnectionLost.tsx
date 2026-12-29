@@ -2,7 +2,6 @@ import { Button } from '@/components/commons/Button';
 import { LoaderIcon, SlimeState } from '@/components/commons/icon/LoaderIcon';
 import { Typography } from '@/components/commons/Typography';
 import { EmptyLayout } from '@/components/EmptyLayout';
-import { useConfig } from '@/hooks/config';
 import { useElectron } from '@/hooks/electron';
 import { useWebsocketAPI } from '@/hooks/websocket-api';
 import { error } from '@/utils/logging';
@@ -10,7 +9,6 @@ import { Localized } from '@fluent/react';
 
 function Error({ title, desc }: { title: string; desc: string }) {
   const electron = useElectron();
-  const { saveConfig } = useConfig();
 
   const openLogsFolder = async () => {
     if (!electron.isElectron) throw 'invalid state - electron should be here';
@@ -23,8 +21,7 @@ function Error({ title, desc }: { title: string; desc: string }) {
 
   const closeApp = async () => {
     if (!electron.isElectron) throw 'invalid state - electron should be here';
-    await saveConfig();
-    electron.api.close();
+    await electron.api.close();
   };
 
   return (
@@ -60,7 +57,12 @@ export function ConnectionLost() {
   const isTimedOut = isFirstConnection && timedOut;
   return (
     <EmptyLayout>
-      <div className="flex w-full h-full justify-center items-center p-4">
+      <div
+        data-server-state={
+          isLoading ? 'connecting' : isTimedOut ? 'timeout' : 'lost'
+        }
+        className="flex w-full h-full justify-center items-center p-4"
+      >
         <div className="flex flex-col items-center gap-4 -mt-12">
           {isLoading && (
             <>

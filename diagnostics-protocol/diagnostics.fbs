@@ -1,0 +1,285 @@
+// Independent of the SolarXR union. Append fields and messages only.
+namespace dev.slimevr.diagnostics.wire;
+
+union DiagnosticMessage {
+    SmolFirmwareReadRequest,
+    SmolFirmwareReadResponse,
+    SmolRfTestRequest,
+    SmolRfTestStopRequest,
+    SmolRfTestResponse,
+    SmolRfHistoryRequest,
+    SmolRfHistoryResponse,
+    SmolPairRequest,
+    SmolPairResponse,
+    SmolTrackerNameRequest,
+    SmolTrackerNameResponse,
+    SmolConsoleRequest,
+    SmolConsoleResponse,
+    SerialDevicesRequest,
+    SerialDevicesResponse,
+}
+
+table DiagnosticFrame {
+    version: ushort;
+    message: DiagnosticMessage (required);
+}
+
+root_type DiagnosticFrame;
+file_identifier "SDG1";
+
+table HidSource {
+    device_id: uint;
+    hardware_id: string;
+    hid_source_serial: string;
+    hid_tracker_id: uint16;
+}
+
+enum SerialDeviceType: uint8 {
+    ESP_TRACKER = 0,
+    HID_RECEIVER = 1,
+    HID_TRACKER = 2,
+}
+
+/// Properties reported by the operating system without opening the serial port.
+table SerialDeviceUsbProperty {
+    name: string;
+    value: string;
+}
+
+table SerialDeviceUsbInfo {
+    product_name: string;
+    serial_suffix: string;
+    arrived_at: string;
+    driver_problem: int = -1;
+    vendor_id: int = -1;
+    product_id: int = -1;
+    revision: string;
+    driver_service: string;
+    serial_number: string;
+    windows_properties: [SerialDeviceUsbProperty];
+}
+
+table SerialDevice {
+    port: string;
+    name: string;
+    type: SerialDeviceType;
+    usb_info: SerialDeviceUsbInfo;
+}
+
+enum SmolMagnetometerAction: uint8 { READ_ONLY = 0, ENABLE, DISABLE }
+enum SmolMagnetometerResult: uint8 { NONE = 0, VERIFIED, UNSUPPORTED, UNCONFIRMED }
+
+/// Read a firmware snapshot or apply one explicit, attachment-bound action.
+table SmolFirmwareReadRequest {
+    request_id: uint;
+    system_port: string;
+    // Automatic reads and flash operations must match the enumerated USB attachment.
+    auto_serial: string;
+    auto_arrived_at: string;
+    enter_dfu: bool;
+    fresh_info: bool;
+    magnetometer_action: SmolMagnetometerAction = READ_ONLY;
+}
+
+table SmolFirmwareReadResponse {
+    request_id: uint;
+    raw_output: string;
+    port_busy: bool;
+    dfu_sent: bool;
+    magnetometer_result: SmolMagnetometerResult = NONE;
+}
+
+/// One session per attachment. Replies are private to the requesting connection.
+table SmolConsoleRequest {
+    session: uint;
+    port: string;
+    serial: string;
+    arrival: string;
+    action: string;
+    command: string;
+}
+
+table SmolConsoleResponse {
+    session: uint;
+    port: string;
+    state: string;
+    text: string;
+    time_ms: double;
+}
+
+table SmolTrackerNameRequest {
+    request_id: uint;
+    hardware_id: string;
+    // Omit to read the saved name, or send an empty string to reset it.
+    name: string;
+    receiver: bool;
+}
+
+table SmolTrackerNameResponse {
+    request_id: uint;
+    hardware_id: string;
+    name: string;
+    success: bool;
+    receiver: bool;
+}
+
+enum SmolRfTestStage: ubyte {
+    CHECKING,
+    A_TO_B,
+    B_TO_A,
+    COMPLETE,
+    STOPPED,
+    FAILED,
+    LIVE,
+    GUIDE_PREPARE,
+    GUIDE_MEASURE,
+    GUIDE_STEP_COMPLETE,
+}
+
+enum SmolRfTestError: ubyte {
+    NONE,
+    INVALID_SELECTION,
+    BUSY,
+    DEVICE_MISSING,
+    PORT_BUSY,
+    FIRMWARE,
+    RADIO_SETTINGS,
+    TIMEOUT,
+    DISCONNECTED,
+    TEST_FAILED,
+    LIVE_FIRMWARE,
+    RADIO_INIT,
+    SELFTEST,
+    RX_OVERFLOW,
+    ACK_MISMATCH,
+}
+
+table SmolRfTestRequest {
+    request_id: uint;
+    port_a: string;
+    port_b: string;
+    serial_a: string;
+    serial_b: string;
+    live: bool;
+    guided: bool;
+    // When guided, use placements 2, 5, 6. Existing guided clients use all six.
+    three_placements: bool;
+}
+
+table SmolRfTestStopRequest {
+    request_id: uint;
+}
+
+table SmolRfTestDirection {
+    sent: ushort;
+    received: ushort;
+    rssi_dbm: float;
+    has_rssi: bool;
+}
+
+table SmolRfTestResponse {
+    request_id: uint;
+    stage: SmolRfTestStage;
+    a_to_b: SmolRfTestDirection;
+    b_to_a: SmolRfTestDirection;
+    error: SmolRfTestError;
+    error_port: string;
+    guide_step: ubyte;
+    guide_remaining_ms: ushort;
+    guide_sample_a_to_b: SmolRfTestDirection;
+    guide_sample_b_to_a: SmolRfTestDirection;
+}
+
+table SmolRfHistoryRequest {
+    request_id: uint;
+    remove_log: string;
+}
+
+table SmolRfHistoryEntry {
+    log_id: string;
+    started_at: string;
+    mode: string;
+    port_a: string;
+    serial_a: string;
+    port_b: string;
+    serial_b: string;
+    stage: SmolRfTestStage;
+    placements: [SmolRfHistoryPlacement];
+}
+
+table SmolRfHistoryPlacement {
+    step: ubyte;
+    a_to_b: SmolRfTestDirection;
+    b_to_a: SmolRfTestDirection;
+    a_to_b_empty_streak: ubyte;
+    b_to_a_empty_streak: ubyte;
+}
+
+table SmolRfHistoryResponse {
+    request_id: uint;
+    entries: [SmolRfHistoryEntry];
+    error: bool;
+}
+
+enum SmolPairStatus: ubyte {
+    IN_PROGRESS,
+    SUCCESS,
+    INVALID_SELECTION,
+    PORT_BUSY,
+    DEVICE_CHANGED,
+    UNSUPPORTED,
+    RECEIVER_FULL,
+    RECEIVER_REJECTED,
+    TRACKER_UNCONFIRMED,
+    ERROR,
+    CHANNEL_UNSUPPORTED,
+    CHANNEL_MISMATCH,
+    NO_WIRELESS_DATA,
+    CONNECTED,
+    TRACKER_NO_REPLY,
+    RECEIVER_NO_REPLY,
+}
+
+enum SmolPairStage: ubyte {
+    CHECKING,
+    REGISTERING,
+    WRITING,
+    VERIFYING,
+    CHECKING_CHANNEL,
+    SYNCING_CHANNEL,
+    WAITING_FOR_POSE,
+}
+
+table SmolPairRequest {
+    request_id: uint;
+    tracker_port: string;
+    tracker_serial: string;
+    receiver_port: string;
+    receiver_serial: string;
+}
+
+table SmolPairResponse {
+    request_id: uint;
+    status: SmolPairStatus = ERROR;
+    stage: SmolPairStage;
+    tracker_info: string;
+    receiver_address: string;
+    // Channel 0 is valid. Older firmware may not report a channel.
+    tracker_channel: short = -1;
+    receiver_channel: short = -1;
+    // Only reports observed in the current verification window. -1 means not measured.
+    tracker_reports: int = -1;
+    peers_with_pose: short = -1;
+    paired_peers: short = -1;
+    receiver_seen: bool;
+    other_receiver_pose: bool;
+    slot_conflict: bool;
+    receiver_info: string;
+}
+
+table SerialDevicesRequest {}
+
+table SerialDevicesResponse {
+    devices: [SerialDevice];
+    sources: [HidSource];
+}

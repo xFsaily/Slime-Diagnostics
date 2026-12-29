@@ -33,8 +33,8 @@ export const richPresence = () => {
       client.user
         ?.setActivity({
           state: content,
-          largeImageKey: 'icon',
-          largeImageText: iconText,
+          // The upstream application's artwork is hosted by Discord.
+          details: iconText ? `Slime Diagnostics ${iconText}` : 'Slime Diagnostics',
           startTimestamp: state.start,
         })
         .catch((e) => {
