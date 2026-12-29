@@ -73,7 +73,9 @@
 
 本项目由 Sailwindy 负责功能设计、硬件实测与日常维护，ChatGPT 和 Gemini 辅助完成代码开发、调试及审核。
 
-本项目与 SlimeVR 官方没有隶属关系。基于 [SlimeVR Server 21.1.0](https://github.com/SlimeVR/SlimeVR-Server/tree/c11dc54ed1a745ffc4b15db7f820d8d0c1993990)，保留追踪器分配、校准和姿态显示，新增「测试调试」等功能。
+Slime Diagnostics 基于 [SlimeVR Server 21.1.0](https://github.com/SlimeVR/SlimeVR-Server/tree/c11dc54ed1a745ffc4b15db7f820d8d0c1993990) 开发，保留了追踪器分配、校准和姿态显示等功能。为方便大家跟着教程制作追踪器，本版新增了「测试调试」页面。
+
+感谢 SlimeVR 社区的开源贡献。
 
 - [上游与修改范围](docs/UPSTREAM.md) · [贡献说明](.github/CONTRIBUTING.md) · [回归测试](docs/refactor/README.md#如何复测)
 - [分发说明与 Java 源码](docs/licenses/DISTRIBUTION-21.1.7.md) · [软件依赖](docs/licenses/SOFTWARE.md) · [版本清单](tools/software-inventory.json)
