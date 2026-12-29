@@ -16,11 +16,13 @@
 
 | 固件（点击下载） | 用途 |
 | :--- | :--- |
-| [双板测试 0.3.3 · ZIP](https://github.com/xFsaily/Slime-Diagnostics/releases/download/v21.1.7/RF-Test-0.3.3-Sailwindy.zip) | 焊接前测试两块开发板之间的无线信号和丢包率 |
+| [双板测试 0.3.3 · UF2](https://github.com/xFsaily/Slime-Diagnostics/releases/download/v21.1.7/SuperMini_Dual_RF_Test_Universal_0.3.3_Sailwindy.uf2) | 焊接前测试两块开发板之间的无线信号和丢包率 |
 | [追踪器 I²C · UF2](https://github.com/jitingcn/SlimeVR-Tracker-nRF/releases/download/261223/SlimeNRF_ProMicro_Tracker_I2C.uf2) | 制作追踪器，教程中的 LSM6DSV 全孔版选这一份 |
 | [接收器 · UF2](https://github.com/jitingcn/SlimeVR-Tracker-nRF/releases/download/261223/SlimeNRF_ProMicro_Receiver.uf2) | 让备用开发板临时当接收器使用。成品接收器请按卖家说明操作 |
 
-双板测试无需接收器。先解压测试 ZIP，给两块板刷同一份固件。**测完后按上表用途换刷固件**，测试固件不提供姿态数据。
+上表中的 UF2 下载后可直接刷入，无需解压。双板测试时，**两块板刷同一份测试固件**，无需接收器。测试固件不提供姿态数据，**测完后按上表用途换刷固件**。
+
+[双板测试完整包（ZIP）](https://github.com/xFsaily/Slime-Diagnostics/releases/download/v21.1.7/RF-Test-0.3.3-Sailwindy.zip)包含同一份 UF2、源码、构建说明和许可文件。只刷固件时无需下载完整包。
 
 追踪器和接收器固件由 [jitingcn](https://github.com/jitingcn/SlimeVR-Tracker-nRF/releases/tag/261223) 发布，版本标签 `261223`。
 
