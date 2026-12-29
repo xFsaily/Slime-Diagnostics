@@ -1,6 +1,6 @@
 <h1 align="center">Slime Diagnostics</h1>
 
-<p align="center">DIY 动捕教程配套工具 · 基于 SlimeVR Server 21.1.0 的非官方社区版</p>
+<p align="center">DIY 动捕教程配套工具 · 基于 SlimeVR Server 21.1.0 的非官方修改版</p>
 
 <h2 align="center"><a href="https://github.com/xFsaily/Slime-Diagnostics/releases/download/v21.1.7/Slime-Diagnostics-21.1.7-Portable-x64.zip">↓ 下载 Windows 绿色版</a></h2>
 
@@ -12,15 +12,15 @@
 
 ## 固件下载
 
-适用于 nRF52840 ProMicro / SuperMini 开发板及[配套开源硬件项目](https://oshwhub.com/ranqiu/project_rbqrdlkk)中使用普通 I²C 固件的模块。
+以下固件适用于教程中的 nRF52840 ProMicro / SuperMini 开发板。本期 **LSM6DSV 全孔版** 虽然采用叠焊，仍用普通 I²C 固件。其他模块请按[硬件项目](https://oshwhub.com/ranqiu/project_rbqrdlkk)说明选择。
 
 | 固件（点击下载） | 用途 |
 | :--- | :--- |
-| [双板测试 0.3.3 · ZIP](https://github.com/xFsaily/Slime-Diagnostics/releases/download/v21.1.7/RF-Test-0.3.3-Sailwindy.zip) | 焊接前测试无线信号和丢包，两块开发板刷同一份固件 |
-| [追踪器 I²C · UF2](https://github.com/jitingcn/SlimeVR-Tracker-nRF/releases/download/261223/SlimeNRF_ProMicro_Tracker_I2C.uf2) | 用于制作追踪器，每块追踪器主板都需要刷写 |
-| [接收器 · UF2](https://github.com/jitingcn/SlimeVR-Tracker-nRF/releases/download/261223/SlimeNRF_ProMicro_Receiver.uf2) | 用于自制接收器，成品接收器无需刷写 |
+| [双板测试 0.3.3 · ZIP](https://github.com/xFsaily/Slime-Diagnostics/releases/download/v21.1.7/RF-Test-0.3.3-Sailwindy.zip) | 焊接前测试两块开发板之间的无线信号和丢包率 |
+| [追踪器 I²C · UF2](https://github.com/jitingcn/SlimeVR-Tracker-nRF/releases/download/261223/SlimeNRF_ProMicro_Tracker_I2C.uf2) | 制作追踪器，教程中的 LSM6DSV 全孔版选这一份 |
+| [接收器 · UF2](https://github.com/jitingcn/SlimeVR-Tracker-nRF/releases/download/261223/SlimeNRF_ProMicro_Receiver.uf2) | 让备用开发板临时当接收器使用。成品接收器请按卖家说明操作 |
 
-双板测试无需接收器，刷写前请先解压 ZIP。**测完信号后，务必按用途换刷追踪器或接收器固件**（测试固件不提供姿态）。
+双板测试无需接收器。先解压测试 ZIP，给两块板刷同一份固件。**测完后按上表用途换刷固件**，测试固件不提供姿态数据。
 
 追踪器和接收器固件由 [jitingcn](https://github.com/jitingcn/SlimeVR-Tracker-nRF/releases/tag/261223) 发布，版本标签 `261223`。
 
@@ -29,10 +29,10 @@
 <details>
 <summary><strong>第一次刷固件，怎么确认选对了？</strong></summary>
 
-- 打开「测试调试」，展开[设备卡片](docs/guide/使用手册.md#检查一块开发板)，按[刷入固件说明](docs/guide/使用手册.md#串口和刷入固件)操作。教程板刷机盘的应用区从 `0x1000` 开始，提示板型或应用区不匹配时请停止刷写。
-- 请在[配套开源硬件项目](https://oshwhub.com/ranqiu/project_rbqrdlkk)中确认模块所需的固件类型。需要 StackedSmol 固件的模块请另选对应版本。
-- 刷入上表的 **追踪器 I²C 固件** 后，如果版本显示 `0.0.0-unknown+0`，请展开「硬件与固件」。看到「固件提交号」为 `d952661af114` 就说明版本正确。
-- 成品接收器无需刷上方接收器固件；需要更新时请向卖家索取对应固件。
+- 打开「测试调试」，展开[设备卡片](docs/guide/使用手册.md#检查一块开发板)，按[刷入固件说明](docs/guide/使用手册.md#串口和刷入固件)操作。
+- 需要 StackedSmol 固件的模块请另选对应版本。
+- 从测试固件换到追踪器或接收器固件时，可能提示「文件目标与当前固件不同」。核对板型、用途和接线后再继续。**板型、设备身份或刷机盘应用区不匹配时，请停止刷写。**
+- 上表的追踪器固件显示 `0.0.0-unknown+0` 属正常。展开「硬件与固件」，确认「固件目标」以 `default_i2c` 结尾，且「固件提交号」为 `d952661af114`。
 
 </details>
 
@@ -71,7 +71,7 @@
 <details>
 <summary>开发、来源与许可</summary>
 
-本项目由社区独立维护，与 SlimeVR 官方没有隶属关系。基于 [SlimeVR Server 21.1.0](https://github.com/SlimeVR/SlimeVR-Server/tree/c11dc54ed1a745ffc4b15db7f820d8d0c1993990)，保留追踪器分配、校准和姿态显示，新增「测试调试」等功能。
+本项目由个人独立维护，与 SlimeVR 官方没有隶属关系。基于 [SlimeVR Server 21.1.0](https://github.com/SlimeVR/SlimeVR-Server/tree/c11dc54ed1a745ffc4b15db7f820d8d0c1993990)，保留追踪器分配、校准和姿态显示，新增「测试调试」等功能。
 
 - [上游与修改范围](docs/UPSTREAM.md) · [贡献说明](.github/CONTRIBUTING.md) · [回归测试](docs/refactor/README.md#如何复测)
 - [分发说明与 Java 源码](docs/licenses/DISTRIBUTION-21.1.7.md) · [软件依赖](docs/licenses/SOFTWARE.md) · [版本清单](tools/software-inventory.json)
